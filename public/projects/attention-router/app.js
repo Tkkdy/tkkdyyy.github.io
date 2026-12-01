@@ -283,8 +283,22 @@
     flashToggleBtn.classList.toggle("enabled", state.flashEnabled);
   });
 
+  // Keep both navigation bars out of the reading area while scrolling down.
+  const navigationClass = "attention-router-nav-hidden";
+  let previousScrollY = 0;
+  function updateNavigationOnScroll() {
+    const scrollY = Math.max(0, window.scrollY);
+    const delta = scrollY - previousScrollY;
+    if (scrollY > 24 && Math.abs(delta) < 8) return;
+    document.body.classList.toggle(navigationClass, scrollY > 24 && delta > 0);
+    previousScrollY = scrollY;
+  }
+  window.addEventListener("scroll", updateNavigationOnScroll, { passive: true });
+  updateNavigationOnScroll();
+
   // Keyboard shortcuts 1-4 for quick scene inspection
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") document.body.classList.remove(navigationClass);
     if (e.key === "Escape" && lightbox.classList.contains("open")) {
       closeLightbox();
       return;

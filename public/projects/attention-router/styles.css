@@ -2083,3 +2083,28 @@
   }
   .attention-router .header-actions { flex-wrap: wrap; }
 }
+
+/* Move the navigation bars without shifting the project content. */
+.attention-router-page > .site-header,
+.attention-router .router-nav {
+  transition: translate 180ms ease-out, visibility 0s;
+}
+
+.attention-router-page.attention-router-nav-hidden > .site-header:not(:has(:focus-visible)) {
+  translate: 0 calc(-100% - 20px);
+  visibility: hidden;
+  transition-delay: 0s, 180ms;
+}
+
+.attention-router-nav-hidden .attention-router .router-nav:not(:has(:focus-visible)) {
+  translate: 0 calc(-100% - 80px);
+  visibility: hidden;
+  transition-delay: 0s, 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attention-router-page > .site-header,
+  .attention-router .router-nav {
+    transition: none;
+  }
+}
