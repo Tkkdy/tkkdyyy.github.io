@@ -6,6 +6,7 @@
 import ProjectLayout from '../../layouts/ProjectLayout.astro';
 import GenericProjectDetail from '../../components/projects/GenericProjectDetail.astro';
 import MorningRadarDetail from '../../components/projects/MorningRadarDetail.astro';
+import attentionRouterHtml from '../../components/projects/attention-router.html?raw';
 import { getPublishedProjects } from '../../lib/content/projects';
 
 export async function getStaticPaths() {
@@ -19,13 +20,24 @@ export async function getStaticPaths() {
 const { project } = Astro.props;
 const { data } = project;
 const isMorningRadar = data.slug === 'morning-radar';
+const showAttentionRouter = data.slug === 'attention-router' && import.meta.env.VPS_BUILD === true;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const routerPage = showAttentionRouter ? attentionRouterHtml.replace(
+  '</title>',
+  '</title>' + '<link rel="canonical" href="' + canonical + '">' +
+    (import.meta.env.VPS_PREVIEW === true ? '<meta name="robots" content="noindex,nofollow">' : ''),
+) : '';
 ---
 
-<ProjectLayout
-  title={`${data.name} — tkkdy`}
-  description={data.description}
-  bodyClass={isMorningRadar ? 'morning-radar-detail-page' : undefined}
-  showFooter={!isMorningRadar}
->
-  {isMorningRadar ? <MorningRadarDetail project={project} /> : <GenericProjectDetail project={project} />}
-</ProjectLayout>
+{showAttentionRouter ? (
+  <Fragment set:html={routerPage} />
+) : (
+  <ProjectLayout
+    title={`${data.name} — tkkdy`}
+    description={data.description}
+    bodyClass={isMorningRadar ? 'morning-radar-detail-page' : undefined}
+    showFooter={!isMorningRadar}
+  >
+    {isMorningRadar ? <MorningRadarDetail project={project} /> : <GenericProjectDetail project={project} />}
+  </ProjectLayout>
+)}
