@@ -189,8 +189,7 @@
    Top Sticky Navigation Bar
    ========================================================================== */
 .attention-router .router-nav {
-  position: sticky;
-  top: 80px;
+  position: relative;
   z-index: 30;
   height: 60px;
   background: var(--bg-header);
@@ -2049,13 +2048,19 @@
   }
 }
 
-/** Leave room for the fixed site navigation and the project section bar. */
-.attention-router-page > main {
-  padding-top: 80px;
+/* Keep the site navigation and its search panel at the start of this page. */
+.attention-router-page > .site-header {
+  position: absolute;
 }
 
-.attention-router section[id] {
-  scroll-margin-top: 152px;
+.attention-router-page > .site-header .nav-search-panel {
+  position: absolute;
+  top: 56px;
+}
+
+/* Leave space for the site navigation above the project bar. */
+.attention-router-page > main {
+  padding-top: 80px;
 }
 
 .attention-router .router-home-link {
@@ -2069,11 +2074,6 @@
   text-decoration: underline;
 }
 
-@media (max-width: 767px) {
-  .attention-router .router-nav { position: relative; top: auto; }
-  .attention-router section[id] { scroll-margin-top: 80px; }
-}
-
 @media (max-width: 520px) {
   .attention-router .router-nav { height: auto; }
   .attention-router .header-inner {
@@ -2082,29 +2082,4 @@
     padding-block: 10px;
   }
   .attention-router .header-actions { flex-wrap: wrap; }
-}
-
-/* Move the navigation bars without shifting the project content. */
-.attention-router-page > .site-header,
-.attention-router .router-nav {
-  transition: translate 180ms ease-out, visibility 0s;
-}
-
-.attention-router-page.attention-router-nav-hidden > .site-header:not(:has(:focus-visible)) {
-  translate: 0 calc(-100% - 20px);
-  visibility: hidden;
-  transition-delay: 0s, 180ms;
-}
-
-.attention-router-nav-hidden .attention-router .router-nav:not(:has(:focus-visible)) {
-  translate: 0 calc(-100% - 80px);
-  visibility: hidden;
-  transition-delay: 0s, 180ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .attention-router-page > .site-header,
-  .attention-router .router-nav {
-    transition: none;
-  }
 }
