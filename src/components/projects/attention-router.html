@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attention Router · 注意力路由器 — Agent 的物理世界 Attention I/O</title>
+  <meta data-pagefind-meta="title: Attention Router" />
+  <meta
+    name="description"
+    content="开源、本地优先的个人 AI 注意力路由器：通过确定性路由规则与 ESP32 三色电子纸，把任务、工作上下文与授权提醒带到现实桌面。"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-architecture" aria-hidden="true"></div>
+  <div class="ambient-wash" aria-hidden="true"></div>
+
+  <!-- Top Sticky Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Attention Router</span>
+        <span class="brand-tag">v0.1.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#workbench" class="nav-link">路由沙盒</a>
+        <a href="#architecture" class="nav-link">架构与边界</a>
+        <a href="#gallery" class="nav-link">真机与控制台</a>
+        <a href="#capabilities" class="nav-link">能力矩阵</a>
+        <a href="#quickstart" class="nav-link">五分钟体验</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-pill" type="button" title="切换深色控制台 / 纸感浅色主题">
+          <span id="theme-icon">☀</span>
+          <span id="theme-label">纸感浅色</span>
+        </button>
+        <a
+          href="https://github.com/Tkkdy/attention-router"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-github"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.93.58.1.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.07 11.07 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main data-pagefind-body>
+    <meta data-pagefind-meta="type: 项目" />
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <a
+            href="https://github.com/Tkkdy/attention-router/releases/tag/v0.1.0"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="release-pill"
+          >
+            <span class="status-badge-live">
+              <span class="pulse-dot"></span>
+              v0.1.0 源码版
+            </span>
+            <span>Local-First Attention I/O · MIT / GPL-3.0</span>
+            <span class="mono">→</span>
+          </a>
+
+          <h1 class="hero-title">
+            你已经有了自己的 AI，<br />
+            现在给它一块<span class="accent-underline">主动敲门</span>的桌面终端。
+          </h1>
+
+          <p class="hero-lead">
+            以前总是我们主动打开聊天窗口去找 AI；<strong>Attention Router（注意力路由器）</strong>把这个过程反过来。它连接你选择的外部 Agent、当前工作状态与本地 Hub，通过确定性路由规则把<strong>此刻真正值得关注的事</strong>带到键盘旁的独立三色电子纸上。
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#workbench" class="btn-primary">
+              <span>体验注意力路由沙盒</span>
+              <span class="mono">↓</span>
+            </a>
+            <a href="#quickstart" class="btn-secondary">
+              <span>五分钟无硬件上手</span>
+            </a>
+            <a
+              href="https://github.com/Tkkdy/attention-router"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary"
+            >
+              <span>阅读仓库源码</span>
+              <span class="mono">↗</span>
+            </a>
+          </div>
+
+          <div class="clone-bar">
+            <span class="prompt-char">$</span>
+            <span class="clone-cmd" id="hero-clone-text">git clone https://github.com/Tkkdy/attention-router.git</span>
+            <button class="copy-mini-btn" type="button" data-copy="git clone https://github.com/Tkkdy/attention-router.git">
+              复制
+            </button>
+          </div>
+
+          <div class="hero-meta-strip">
+            <div class="hero-meta-item">
+              <span>●</span>
+              <span><b>4.2" 400×300</b> SSD1683 黑白红电子纸</span>
+            </div>
+            <div class="hero-meta-item">
+              <span>●</span>
+              <span><b>零内置 LLM</b> 确定性路由引擎</span>
+            </div>
+            <div class="hero-meta-item">
+              <span>●</span>
+              <span><b>Bring Your Own Agent</b> 本地 HTTP / MCP</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Interactive 4.2" E-Paper Hardware Simulator -->
+        <div class="hardware-stage-card">
+          <div class="stage-top-bar">
+            <div class="scene-tabs" role="tablist" aria-label="电子纸页面切换">
+              <button class="scene-tab" type="button" data-scene="home">01 HOME</button>
+              <button class="scene-tab active" type="button" data-scene="workspace">02 WORKSPACE</button>
+              <button class="scene-tab" type="button" data-scene="interrupt">03 INTERRUPT</button>
+              <button class="scene-tab" type="button" data-scene="tibo">04 TIBO</button>
+            </div>
+
+            <button id="flash-toggle" class="eink-flash-toggle enabled" type="button" title="模拟三色墨水屏真实刷新闪烁波形">
+              <span class="dot-ind"></span>
+              <span>墨水刷新波形</span>
+            </button>
+          </div>
+
+          <div class="epaper-chassis-wrap">
+            <div class="epaper-chassis">
+              <div id="epaper-screen" class="epaper-screen" aria-live="polite">
+                <div class="epaper-flash-layer" aria-hidden="true"></div>
+                <div id="epaper-content" style="display:flex;flex-direction:column;justify-content:space-between;height:100%;">
+                  <!-- Rendered dynamically by app.js -->
+                </div>
+              </div>
+              <div class="epaper-fpc" aria-hidden="true" title="FPC 排线与转接板接口"></div>
+            </div>
+          </div>
+
+          <div class="stage-caption-bar">
+            <span id="epaper-caption">GDEY042Z98 400×300 · 当前展示：Workspace 工作主线视图</span>
+            <span class="kbd-hint">快捷键 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span>
+          </div>
+        </div>
+      </div>
+
+      <span class="crosshair bl" aria-hidden="true"></span>
+      <span class="crosshair br" aria-hidden="true"></span>
+    </section>
+
+    <!-- Section 1: Interactive Deterministic Router Workbench -->
+    <section id="workbench" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>Interactive Routing Sandbox</span>
+          </div>
+          <h2 class="section-title">AI 要知道什么时候该说话，什么时候不该打断你</h2>
+          <p class="section-desc">
+            核心 Hub 本身不调用大模型盲猜，而是依据<strong>明确授权、时间窗口与前台工作状态</strong>执行确定性路由（<code>NOW / QUEUE / DIGEST / DROP</code>）。在下方切换你的状态或模拟投递事件，实时观察路由决策与上方电子纸联动。
+          </p>
+        </div>
+
+        <div class="workbench-shell">
+          <div class="workbench-topbar">
+            <div class="wb-window-title">
+              <span>Daily Driver Console · 交互模拟台</span>
+              <span class="brand-tag">SYNTHETIC-SANDBOX</span>
+            </div>
+            <div class="wb-status-pills">
+              <span class="wb-pill ok">● Hub · 127.0.0.1:8765</span>
+              <span class="wb-pill" id="wb-ctx-pill">Context Override · AUTO</span>
+              <span class="wb-pill" id="wb-scene-pill">Desired Scene · WORKSPACE</span>
+              <span class="wb-pill">ESP32 Poll · ~30s</span>
+            </div>
+          </div>
+
+          <div class="workbench-grid">
+            <!-- Left Column: Context Override + Event Presets -->
+            <div class="wb-col">
+              <div>
+                <div class="wb-block-title">
+                  <span>1. Context Override · 工作上下文覆盖</span>
+                  <span class="sub">改变路由输入</span>
+                </div>
+                <div class="context-grid" id="context-selector">
+                  <button class="ctx-btn active" type="button" data-ctx="AUTO">
+                    <span class="ctx-code">AUTO · 自动观察</span>
+                    <span class="ctx-desc">允许授权提醒即时成为 NOW</span>
+                  </button>
+                  <button class="ctx-btn" type="button" data-ctx="CODING">
+                    <span class="ctx-code">CODING · 编码专注</span>
+                    <span class="ctx-desc">常规提醒暂入 QUEUE，强授权放行</span>
+                  </button>
+                  <button class="ctx-btn" type="button" data-ctx="IDLE">
+                    <span class="ctx-code">IDLE · 桌面空闲</span>
+                    <span class="ctx-desc">偏向展示 Home 与待处理提醒</span>
+                  </button>
+                  <button class="ctx-btn" type="button" data-ctx="QUIET">
+                    <span class="ctx-code">QUIET · 勿扰静默</span>
+                    <span class="ctx-desc">抑制主动打断，事件进入 QUEUE</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div class="wb-block-title">
+                  <span>2. 模拟外部 Agent / 本地 API 投递事件</span>
+                  <span class="sub">点击触发</span>
+                </div>
+                <div class="preset-list">
+                  <button class="preset-btn" type="button" data-preset="laundry">
+                    <div>
+                      <span class="preset-main">🧺 你今天内裤洗了没有？再不洗要睡了</span>
+                      <span class="preset-meta">explicit_interrupt_authorization · critical</span>
+                    </div>
+                    <span class="preset-send-tag">投递</span>
+                  </button>
+
+                  <button class="preset-btn" type="button" data-preset="takeout">
+                    <div>
+                      <span class="preset-main">🥡 外卖快到了，该下去拿了</span>
+                      <span class="preset-meta">explicit_interrupt_authorization · normal</span>
+                    </div>
+                    <span class="preset-send-tag">投递</span>
+                  </button>
+
+                  <button class="preset-btn" type="button" data-preset="parcel">
+                    <div>
+                      <span class="preset-main">📦 快递到了，路过驿站可以顺便取</span>
+                      <span class="preset-meta">passive_context · low_urgency</span>
+                    </div>
+                    <span class="preset-send-tag">投递</span>
+                  </button>
+
+                  <button class="preset-btn" type="button" data-preset="tibo_spike">
+                    <div>
+                      <span class="preset-main">⚡ Tibo 24H 重置预测升至 78%（&gt;70% 阈值）</span>
+                      <span class="preset-meta">experimental_tibo_auto_page · threshold</span>
+                    </div>
+                    <span class="preset-send-tag">投递</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Middle Column: 4 Deterministic Buckets -->
+            <div class="wb-col">
+              <div class="wb-block-title">
+                <span>按路由结果分类（Router Decision Buckets）</span>
+                <span class="sub">同一时刻最多 1 个 NOW</span>
+              </div>
+
+              <div class="route-buckets">
+                <div class="route-bucket" data-bucket="NOW" id="bucket-NOW">
+                  <div class="bucket-head">
+                    <span class="bucket-tag now">● NOW · 当前打断</span>
+                    <span class="bucket-rule-hint" id="count-NOW">0 个</span>
+                  </div>
+                  <div class="bucket-items" id="items-NOW"></div>
+                </div>
+
+                <div class="route-bucket" data-bucket="QUEUE" id="bucket-QUEUE">
+                  <div class="bucket-head">
+                    <span class="bucket-tag queue">● QUEUE · 延后排队</span>
+                    <span class="bucket-rule-hint" id="count-QUEUE">0 个</span>
+                  </div>
+                  <div class="bucket-items" id="items-QUEUE"></div>
+                </div>
+
+                <div class="route-bucket" data-bucket="DIGEST" id="bucket-DIGEST">
+                  <div class="bucket-head">
+                    <span class="bucket-tag digest">● DIGEST · 留存不打断</span>
+                    <span class="bucket-rule-hint" id="count-DIGEST">0 个</span>
+                  </div>
+                  <div class="bucket-items" id="items-DIGEST"></div>
+                </div>
+
+                <div class="route-bucket" data-bucket="DROP" id="bucket-DROP">
+                  <div class="bucket-head">
+                    <span class="bucket-tag drop">● DROP · 已确认 / 失效释放</span>
+                    <span class="bucket-rule-hint" id="count-DROP">0 个</span>
+                  </div>
+                  <div class="bucket-items" id="items-DROP"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Todo Invariant + JSON Decision Trace -->
+            <div class="wb-col">
+              <div class="invariant-card">
+                <div class="wb-block-title" style="margin-bottom:6px;">
+                  <span>核心设计不变量：ACK ≠ 完成待办</span>
+                </div>
+                <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+                  点击提醒卡片上的 <code>ACK 确认</code> 仅代表“这条提醒我知道了”，绝不会误把关联 Todo 标成已完成：
+                </p>
+                <div id="invariant-todos">
+                  <div class="todo-inv-item">
+                    <span>1. 开源 ESP32 项目 | 本周主线</span>
+                    <span class="todo-status-chip">pending</span>
+                  </div>
+                  <div class="todo-inv-item">
+                    <span>2. 写给校长和书记的信 | 今天周二</span>
+                    <span class="todo-status-chip">pending</span>
+                  </div>
+                  <div class="todo-inv-item">
+                    <span>3. 做 askmyai</span>
+                    <span class="todo-status-chip">pending</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;flex:1;">
+                <div class="wb-block-title">
+                  <span>Scene &amp; Route 实时决策快照</span>
+                  <span class="sub">JSON Trace</span>
+                </div>
+                <pre class="trace-console" id="router-trace"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <span class="crosshair bl" aria-hidden="true"></span>
+      <span class="crosshair br" aria-hidden="true"></span>
+    </section>
+
+    <!-- Section 2: Architecture & Trust Boundaries -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>Architecture &amp; Trust Model</span>
+          </div>
+          <h2 class="section-title">三个角色各司其职，不要求你绑定某一家 AI</h2>
+          <p class="section-desc">
+            不需要购买特定订阅，也不要求把私人数据库暴露给公网。点击下方节点查看每一层的职责与安全边界。
+          </p>
+        </div>
+
+        <div class="arch-layout">
+          <div class="arch-nodes-flow" id="arch-nodes">
+            <div class="arch-node active" data-arch="agent" tabindex="0" role="button">
+              <div>
+                <div class="arch-node-title">你的外部 Agent · 负责理解你与整理上下文</div>
+                <div class="arch-node-sub">可以是 GrokBot、DeepSeekBot、Claude Code、Codex 或你自己的本地脚本。</div>
+              </div>
+              <span class="arch-step-num">LAYER 01</span>
+            </div>
+
+            <div class="arch-node" data-arch="bridge" tabindex="0" role="button">
+              <div>
+                <div class="arch-node-title">显式接入层 · 本地 HTTP API / 实验性 MCP / Gateway</div>
+                <div class="arch-node-sub">所有待办写入与提醒投递均经过明确权限校验，拒绝暗箱扫盘读取所有隐私软件。</div>
+              </div>
+              <span class="arch-step-num">LAYER 02</span>
+            </div>
+
+            <div class="arch-node" data-arch="hub" tabindex="0" role="button">
+              <div>
+                <div class="arch-node-title">Windows Hub &amp; Attention Router · 确定性注意力调度</div>
+                <div class="arch-node-sub">结合前台工作状态信号（AUTO / CODING / IDLE / QUIET）、时间与授权计算 Scene 快照。</div>
+              </div>
+              <span class="arch-step-num">LAYER 03</span>
+            </div>
+
+            <div class="arch-node" data-arch="surface" tabindex="0" role="button">
+              <div>
+                <div class="arch-node-title">双端呈现 · Daily Driver Web Console + ESP32 电子纸</div>
+                <div class="arch-node-sub">电子纸在局域网低频轮询（约 30s）静默展示，断电亦保留最后静态画面；Web 端负责精细审计与 ACK。</div>
+              </div>
+              <span class="arch-step-num">LAYER 04</span>
+            </div>
+          </div>
+
+          <div class="arch-inspector" id="arch-inspector">
+            <!-- Populated dynamically by app.js -->
+          </div>
+        </div>
+      </div>
+
+      <span class="crosshair bl" aria-hidden="true"></span>
+      <span class="crosshair br" aria-hidden="true"></span>
+    </section>
+
+    <!-- Section 3: Real Hardware & Daily Driver Bento Gallery -->
+    <section id="gallery" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>Hardware &amp; Console In The Wild</span>
+          </div>
+          <h2 class="section-title">先看看它现在的真实样子</h2>
+          <p class="section-desc">
+            以下均为原型真机实拍与隔离环境真实运行的 Web Console 截图（原样保留屏幕上的 <code>SIMULATED</code> / <code>STALE</code> 状态标记，点击任意图片可放大检视细节）。
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card span-7">
+            <div
+              class="bento-media tall"
+              data-lightbox="./assets/hardware-overview.jpg"
+              data-caption="真机实拍：经典 ESP32 + 转接板 + 4.2 英寸黑白红三色电子纸（Home 页面：天气、Morning Radar 与前三条未完成 Todo）"
+            >
+              <span class="media-tag">HOME · 真机桌面实拍</span>
+              <img src="./assets/hardware-overview.jpg" alt="Attention Router 硬件全貌：ESP32、转接板与电子纸 Home 页面" loading="lazy" />
+            </div>
+            <div class="bento-body">
+              <h3 class="bento-title">Home：静静待在键盘旁，抬头看一眼就够</h3>
+              <p class="bento-text">
+                不抢占手机锁屏，也不遮挡显示器窗口。展示日期天气、可选 Morning Radar 状态以及当前排序前三条未完成 Todo，断电后墨水屏依然保持静态画面。
+              </p>
+            </div>
+          </article>
+
+          <article class="bento-card span-5">
+            <div
+              class="bento-media tall"
+              data-lightbox="./assets/device-workspace.jpg"
+              data-caption="Workspace 真机实拍：展示明确设置的 Current 主线任务、Next 队列、Agent 建议与可选 Codex 7D 额度快照"
+            >
+              <span class="media-tag">WORKSPACE · 当前主线</span>
+              <img src="./assets/device-workspace.jpg" alt="Workspace 真机实拍" loading="lazy" />
+            </div>
+            <div class="bento-body">
+              <h3 class="bento-title">Workspace：被切窗口打断后，一秒找回主线</h3>
+              <p class="bento-text">
+                清晰区分正在推进的 <code>CURRENT</code> 与排除当前项后的 <code>NEXT</code> 列表，并可附带授权 Agent 的一行简短建议与 Codex 7D 额度快照。
+              </p>
+            </div>
+          </article>
+
+          <article class="bento-card span-5">
+            <div
+              class="bento-media"
+              data-lightbox="./assets/device-interrupt.jpg"
+              data-rotated="true"
+              data-caption="Interrupt 真机实拍：三色墨水屏红色警示图标与 ACTION REQUIRED / ACK IN HUB WEB 提醒卡片"
+            >
+              <span class="media-tag">INTERRUPT · 红色墨水提醒</span>
+              <img
+                src="./assets/device-interrupt.jpg"
+                class="rotated-interrupt"
+                alt="Interrupt 红色提醒真机实拍"
+                loading="lazy"
+              />
+            </div>
+            <div class="bento-body">
+              <h3 class="bento-title">Interrupt：真正紧要的事，用红色墨水敲门</h3>
+              <p class="bento-text">
+                同一时刻最多呈现一个 <code>NOW</code> 事件。三色屏的暗红墨水天然醒目却不刺眼闪烁；去 Web Console 点下 ACK 即完成确认，不误销待办。
+              </p>
+            </div>
+          </article>
+
+          <article class="bento-card span-7">
+            <div
+              class="bento-media"
+              data-lightbox="./assets/device-tibo.jpg"
+              data-caption="Tibo Reset Watch 实验模块实拍：展示 24H / 48H / 72H 社区重置概率预测与新鲜度标记"
+            >
+              <span class="media-tag">EXPERIMENTAL · TIBO RESET WATCH</span>
+              <img src="./assets/device-tibo.jpg" alt="Tibo Reset 预测页面真机实拍" loading="lazy" />
+            </div>
+            <div class="bento-body">
+              <h3 class="bento-title">Tibo Reset 彩蛋：额度快重置前，提醒你把这轮用完</h3>
+              <p class="bento-text">
+                可选实验模块：当新鲜的 24 小时社区重置预测严格超过阈值（默认 70%）时自动浮现详情页，也可在控制台手动开启 60 秒预览。
+              </p>
+            </div>
+          </article>
+
+          <!-- Full Width Daily Driver Web Console Card -->
+          <article class="bento-card span-12">
+            <div class="bento-body" style="padding-bottom:14px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+                <div>
+                  <h3 class="bento-title">Daily Driver Web Console · 可观测、可覆盖、可审计的本地控制台</h3>
+                  <p class="bento-text">
+                    内置 Work Context 采样诊断、手动状态覆盖、Scene Inspector（内容预览 / JSON / Meta）、四路事件队列操作以及 ESP32 运行时遥测。
+                  </p>
+                </div>
+                <button
+                  class="btn-secondary"
+                  type="button"
+                  style="height:34px;font-size:12.5px;"
+                  data-lightbox="./assets/console-demo.png"
+                  data-caption="Daily Driver Console 完整界面（隔离环境合成演示数据运行截图）"
+                >
+                  查看完整高清截图 ↗
+                </button>
+              </div>
+            </div>
+            <div
+              class="console-preview-frame"
+              data-lightbox="./assets/console-demo.png"
+              data-caption="Daily Driver Console 完整界面（隔离环境合成演示数据运行截图）"
+            >
+              <img src="./assets/console-demo.png" alt="Attention Router Web Console 真实运行截图" loading="lazy" />
+              <div class="console-fade-bottom">
+                <span class="icon-pill">点击展开完整 Daily Driver Console 视图</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <span class="crosshair bl" aria-hidden="true"></span>
+      <span class="crosshair br" aria-hidden="true"></span>
+    </section>
+
+    <!-- Section 4: Engineering Honesty & Capability Matrix -->
+    <section id="capabilities" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>Capability Matrix &amp; Honest Scope</span>
+          </div>
+          <h2 class="section-title">既有想象力，也把“做到哪一步”交代得清清楚楚</h2>
+          <p class="section-desc">
+            绝不把规划中的设想包装成已交付特性。我们将当前仓库能力严格划分为<strong>已实现基础能力</strong>、<strong>需单独配置的实验集成</strong>与<strong>未来演进方向</strong>三类：
+          </p>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="能力层级筛选">
+          <button class="filter-btn active" type="button" data-filter="all">全部模块 (9)</button>
+          <button class="filter-btn" type="button" data-filter="core">已实现 Core v0.1.0 (4)</button>
+          <button class="filter-btn" type="button" data-filter="exp">可选实验集成 (3)</button>
+          <button class="filter-btn" type="button" data-filter="roadmap">Roadmap 远景 (2)</button>
+        </div>
+
+        <div class="matrix-grid" id="matrix-grid">
+          <div class="matrix-card" data-tier="core">
+            <div>
+              <span class="tier-pill core">● Core v0.1.0</span>
+              <h3 class="matrix-title">Home &amp; Workspace 任务视图</h3>
+              <p class="matrix-desc">
+                支持写入、排序待办事项，明确指定 <code>Current</code> 主线事项与排除当前项后的 <code>Next</code> 列表。
+              </p>
+            </div>
+            <div class="matrix-boundary">
+              边界说明：<code>TODAY</code> 当前指用户排序前三条未完成 Todo，尚非按截止日期自动筛选。
+            </div>
+          </div>
+
+          <div class="matrix-card" data-tier="core">
+            <div>
+              <span class="tier-pill core">● Core v0.1.0</span>
+              <h3 class="matrix-title">确定性注意力路由与独立 ACK</h3>
+              <p class="matrix-desc">
+                完整实现 <code>NOW / QUEUE / DIGEST / DROP</code> 四分类调度，Web Console 确认提醒不会误完成关联 Todo。
+              </p>
+            </div>
+            <div class="matrix-boundary">
+              边界说明：<code>DIGEST</code> 当前为不主动打断的路由分类，不包含内置 LLM 自动生成摘要。
+            </div>
+          </div>
+
+          <div class="matrix-card" data-tier="core">
+            <div>
+              <span class="tier-pill core">● Core v0.1.0</span>
+              <h3 class="matrix-title">Windows 前台信号与手动覆盖</h3>
+              <p class="matrix-desc">
+                支持采集基础前台工作上下文信号，并可在控制台随时一键切换 <code>AUTO / CODING / IDLE / QUIET</code>。
+              </p>
+            </div>
+            <div class="matrix-boundary">
+              边界说明：不会自动监控所有私人软件历史，也不自动判断外部任意 Agent 任务是否跑完。
+            </div>
+          </div>
+
+          <div class="matrix-card" data-tier="core">
+            <div>
+              <span class="tier-pill core">● Core v0.1.0</span>
+              <h3 class="matrix-title">本地隔离预览与回归验证</h3>
+              <p class="matrix-desc">
+                无需实体硬件即可在隔离目录完整跑通 Hub、Web Console 与合成演示脚本；核心回归测试 86/88 通过。
+              </p>
+            </div>
+            <div class="matrix-boundary">
+              边界说明：公开候选固件尚未完成最终断网/断电真机闭环验收，因此暂不提供通用预编译 <code>.bin</code>。
+            </div>
+          </div>
+
+          <div class="matrix-card" data-tier="exp">
+            <div>
+              <span class="tier-pill exp">● Experimental</span>
+              <h3 class="matrix-title">Codex 额度快照 &amp; Tibo Reset</h3>
+              <p class="matrix-desc">
+                可选读取本机 Codex app-server 额度窗口；可选接入 Tibo 社区重置预测与概率阈值（默认 &gt;70%）自动提醒页。
+              </p>
+            </div>
+            <div class="matrix-boundary">
+              边界说明：默认关闭；社区重置预测不代表官方承诺，额度数据亦不等同于任务审批状态。
+            </div>
+          </div>
+
+          <div class="matrix-card" data-tier="exp">
+            <div>
+              <span class="tier-pill exp">● Experimental</span>
+              <h3 class="matrix-title">GrokBot / DeepSeekBot / Morning Radar</h3>
+              <p class="matrix-desc">
+                包含已验证的实验适配器、Gateway 代码及自定义晨报状态源读取接口，方便连接个人工作流。
+              </p>
+            </div>
+            <div class="matrix-boundary">
+              边界说明：需自备对应 Bot 权限、配置与独立服务环境，并非开箱一键托管闭环。
+            </div>
+          </div>
+
+          <div class="matrix-card" data-tier="exp">
+            <div>
+              <span class="tier-pill exp">● Experimental</span>
+              <h3 class="matrix-title">多款电子纸与天气 / NTP 扩展</h3>
+              <p class="matrix-desc">
+                除默认经典 ESP32 + GDEY042Z98 三色屏外，提供可选实验文档适配 <code>ESP32-S3 + JD79668 四色屏</code>。
+              </p>
+            </div>
+            <div class="matrix-boundary">
+              边界说明：不同型号 4.2 寸屏引脚与驱动并不通用，刷写前务必核对硬件指南与电压。
+            </div>
+          </div>
+
+          <div class="matrix-card" data-tier="roadmap">
+            <div>
+              <span class="tier-pill roadmap">● Roadmap</span>
+              <h3 class="matrix-title">Agent 任务完成卡片与多 Agent Inbox</h3>
+              <p class="matrix-desc">
+                当长时间编码 Agent 跑完测试、等待人工审批或需要决策时，在桌面墨水屏主动亮出结构化收件箱卡片。
+              </p>
+            </div>
+            <div class="matrix-boundary">
+              当前状态：规划演进方向，欢迎社区通过 Issue / PR 共同定义标准事件协议。
+            </div>
+          </div>
+
+          <div class="matrix-card" data-tier="roadmap">
+            <div>
+              <span class="tier-pill roadmap">● Roadmap</span>
+              <h3 class="matrix-title">经授权的生活事件源（MCP 生态）</h3>
+              <p class="matrix-desc">
+                在获得明确授权与工具支持的前提下，让 Agent 接入外卖、驿站取件、社区洗衣机等生活状态提醒。
+              </p>
+            </div>
+            <div class="matrix-boundary">
+              当前状态：现阶段可通过本地授权事件 API 模拟体验提醒流，尚未内置跨手机平台原生抓取。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <span class="crosshair bl" aria-hidden="true"></span>
+      <span class="crosshair br" aria-hidden="true"></span>
+    </section>
+
+    <!-- Section 5: 5-Minute Hardware-Free Quickstart & Hardware Spec -->
+    <section id="quickstart" class="section" style="border-bottom:none;">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>5-Minute Quickstart &amp; Hardware Spec</span>
+          </div>
+          <h2 class="section-title">不需要硬件，五分钟在本地跑通完整体验</h2>
+          <p class="section-desc">
+            基础体验面向 <strong>Windows + Python 3.13</strong>。先在隔离预览目录启动 Hub 与 Web Console，确认喜欢这套交互逻辑，再决定是否接入自己的 Agent 或动手组装电子纸。
+          </p>
+        </div>
+
+        <div class="quickstart-layout">
+          <div class="terminal-card">
+            <div class="terminal-header">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="term-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                <div class="term-tabs" role="tablist">
+                  <button class="term-tab active" type="button" data-term="step1">1. 启动预览 Hub</button>
+                  <button class="term-tab" type="button" data-term="step2">2. 注入合成事件</button>
+                  <button class="term-tab" type="button" data-term="byoa">3. BYO Agent 顺序</button>
+                </div>
+              </div>
+              <button class="copy-mini-btn" id="term-copy-btn" type="button">复制代码</button>
+            </div>
+            <div class="terminal-body" id="terminal-body">
+              <!-- Populated by app.js -->
+            </div>
+          </div>
+
+          <div class="spec-stack">
+            <div class="spec-box">
+              <div class="spec-box-title">v0.1.0 默认目标硬件清单（Hardware BOM）</div>
+              <div class="spec-kv">
+                <span>主控板卡</span>
+                <span>Classic ESP32 (4 MB Flash)</span>
+              </div>
+              <div class="spec-kv">
+                <span>墨水屏面板</span>
+                <span>GDEY042Z98 · 4.2" 400×300</span>
+              </div>
+              <div class="spec-kv">
+                <span>显色与驱动 IC</span>
+                <span>黑 / 白 / 红三色 · SSD1683</span>
+              </div>
+              <div class="spec-kv">
+                <span>可选实验硬件</span>
+                <span>ESP32-S3 + JD79668 四色屏</span>
+              </div>
+              <div class="spec-kv">
+                <span>轮询间隔</span>
+                <span>LAN HTTP ~30s（非实时报警器）</span>
+              </div>
+            </div>
+
+            <div class="spec-box">
+              <div class="spec-box-title">安全边界与开源许可</div>
+              <div class="spec-kv">
+                <span>Hub / Console / 工具</span>
+                <span style="color:var(--emerald);">MIT License</span>
+              </div>
+              <div class="spec-kv">
+                <span>原创 ESP32 固件</span>
+                <span style="color:var(--amber);">GPL-3.0-only</span>
+              </div>
+              <div class="spec-kv">
+                <span>网络暴露原则</span>
+                <span>仅限本机 / 受控局域网，勿暴露公网</span>
+              </div>
+              <div class="spec-kv">
+                <span>凭据保护</span>
+                <span>切勿将 Token / Wi-Fi 密码贴入聊天</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span><strong>Attention Router</strong> · 给你的个人 Agent 一扇通往现实桌面的门 · Copyright © 2026 Tkkdy</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/Tkkdy/attention-router" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        <a href="https://github.com/Tkkdy/attention-router/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">v0.1.0 Release</a>
+        <a href="../">返回项目列表</a>
+        <a href="https://github.com/Tkkdy/attention-router/issues" target="_blank" rel="noopener noreferrer">Issues 反馈</a>
+        <a href="https://github.com/Tkkdy/attention-router/pulls" target="_blank" rel="noopener noreferrer">Pull Requests</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal for Real Hardware & Console Photos -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <button class="lightbox-close" id="lightbox-close" type="button">ESC 关闭 ✕</button>
+    <div class="lightbox-content">
+      <img id="lightbox-img" src="" alt="" />
+      <p class="lightbox-caption" id="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
