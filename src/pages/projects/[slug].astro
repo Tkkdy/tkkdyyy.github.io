@@ -20,7 +20,7 @@ export async function getStaticPaths() {
 const { project } = Astro.props;
 const { data } = project;
 const isMorningRadar = data.slug === 'morning-radar';
-const showAttentionRouter = data.slug === 'attention-router' && import.meta.env.VPS_BUILD === true;
+const showAttentionRouter = data.slug === 'attention-router';
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const routerPage = showAttentionRouter ? attentionRouterHtml.replace(
   '</title>',

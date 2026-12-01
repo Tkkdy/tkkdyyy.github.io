@@ -24,12 +24,7 @@ export default defineConfig({
   site: site.origin,
   trailingSlash: 'always',
   output: 'static',
-  vite: {
-    define: {
-      'import.meta.env.VPS_BUILD': 'true',
-      'import.meta.env.VPS_PREVIEW': JSON.stringify(profile === 'preview'),
-    },
-  },
+  vite: { define: { 'import.meta.env.VPS_PREVIEW': JSON.stringify(profile === 'preview') } },
   integrations: [
     sitemap({
       filter: (page) => !page.includes('/search/') && !page.endsWith('/404.html') && !/\/admin(?:\/|$)/.test(new URL(page).pathname),
