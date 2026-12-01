@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attention Router — Intro</title>
+<style>
+:root{
+  --paper:#ECE9E2; --paper2:#E4E0D7; --ink:#141414; --red:#B3241C; --mute:#8A857C; --line:rgba(20,20,20,.16);
+  --sans:"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;
+  --cn:"Noto Sans SC","Microsoft YaHei",sans-serif;
+  --mono:Consolas,"Noto Sans SC",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans);transform-origin:0 0}
+.bgdots{position:absolute;inset:0;background-image:radial-gradient(rgba(20,20,20,.075) 1px,transparent 1.2px);background-size:24px 24px;background-position:12px 12px}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.32;mix-blend-mode:multiply;z-index:50;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .4  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.scene{position:absolute;inset:0;display:none}
+.abs{position:absolute}
+.cn{font-family:var(--cn)}
+.mono{font-family:var(--mono)}
+.red{color:var(--red)}
+.mute{color:var(--mute)}
+.will{will-change:transform,opacity}
+
+/* chrome */
+#chrome{position:absolute;inset:0;z-index:40;pointer-events:none}
+#brand{left:120px;top:46px;font:700 17px/1 var(--mono);letter-spacing:.22em;display:flex;align-items:center;gap:14px}
+#brand i{display:block;width:13px;height:13px;background:var(--red)}
+#section{right:120px;top:46px;font:400 17px/1 var(--mono);letter-spacing:.12em;text-align:right}
+#tc{left:120px;bottom:40px;font:400 15px/1 var(--mono);letter-spacing:.1em;color:var(--mute)}
+#url{right:120px;bottom:40px;font:400 15px/1 var(--mono);letter-spacing:.06em;color:var(--mute)}
+#prog{left:0;bottom:0;height:4px;background:var(--red);width:0}
+.crop{position:absolute;width:22px;height:22px;border-color:var(--ink);border-style:solid;opacity:.5}
+.crop.tl{left:60px;top:60px;border-width:1.5px 0 0 1.5px}.crop.tr{right:60px;top:60px;border-width:1.5px 1.5px 0 0}
+.crop.bl{left:60px;bottom:60px;border-width:0 0 1.5px 1.5px}.crop.br{right:60px;bottom:60px;border-width:0 1.5px 1.5px 0}
+
+/* flash */
+#flash{position:absolute;inset:0;width:1920px;height:1080px;z-index:60;image-rendering:pixelated;pointer-events:none}
+
+/* device */
+.device{position:absolute;background:#1A1A1A;border-radius:22px;padding:24px 24px 32px;box-shadow:0 50px 90px -40px rgba(0,0,0,.55),0 2px 0 rgba(255,255,255,.06) inset}
+.device::before{content:"";position:absolute;top:-12px;left:22%;width:56%;height:14px;
+  background:linear-gradient(90deg,#1A1A1A 0 26%,transparent 26% 37%,#1A1A1A 37% 63%,transparent 63% 74%,#1A1A1A 74%);border-radius:5px 5px 0 0}
+.device .scr{position:relative;display:block;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px #000, inset 0 0 0 1px rgba(0,0,0,.3)}
+.device canvas{display:block;image-rendering:pixelated}
+.device .glare{position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.18),rgba(255,255,255,0) 40%);pointer-events:none}
+.device .fpc{position:absolute;left:50%;bottom:-30px;width:70px;height:30px;margin-left:-35px;background:linear-gradient(#C98B2E,#B07420);border-radius:0 0 4px 4px;opacity:.9}
+
+/* s1 chat */
+.chat{left:510px;top:170px;width:900px;border:1.5px solid var(--ink);background:var(--paper);border-radius:6px;overflow:hidden}
+.chat .bar{height:54px;border-bottom:1.5px solid var(--ink);display:flex;align-items:center;padding:0 22px;gap:10px;font:400 16px var(--mono);letter-spacing:.1em}
+.chat .bar b{width:12px;height:12px;border:1.5px solid var(--ink);border-radius:50%}
+.chat .bar span{margin-left:auto;color:var(--mute)}
+.chat .body{padding:40px 40px 46px;height:350px;position:relative}
+.bub{position:absolute;max-width:640px;padding:20px 26px;font:500 27px/1.45 var(--cn);border-radius:6px}
+.bub.me{right:40px;top:40px;background:var(--ink);color:var(--paper)}
+.bub.ai{left:40px;top:205px;border:1.5px solid var(--ink)}
+.bub .who{display:block;font:400 13px var(--mono);letter-spacing:.14em;opacity:.6;margin-bottom:6px}
+.caret{display:inline-block;width:3px;height:28px;background:currentColor;vertical-align:-4px;margin-left:3px}
+.dots{position:absolute;left:40px;top:225px;display:flex;gap:8px}
+.dots i{width:11px;height:11px;border-radius:50%;background:var(--ink)}
+.cap1{left:0;right:0;text-align:center;font:800 52px/1.35 var(--cn);letter-spacing:-.01em}
+.en{font:400 24px var(--sans);letter-spacing:.02em;color:var(--mute)}
+
+/* s2 */
+.big{font:900 104px/1.2 var(--cn);letter-spacing:-.02em;white-space:nowrap}
+.strike{position:absolute;left:-10px;top:56%;height:9px;background:var(--red);width:0}
+.ring{position:absolute;left:50%;top:50%;border:3px solid var(--red);border-radius:50%;transform:translate(-50%,-50%);opacity:0}
+
+/* s3 */
+.kicker{font:700 17px/1 var(--mono);letter-spacing:.24em}
+.word{font:700 132px/1 var(--sans);letter-spacing:-.045em}
+.rule{height:6px;background:var(--red)}
+.chip{display:inline-block;border:1.5px solid var(--ink);padding:10px 16px;font:400 18px/1 var(--mono);letter-spacing:.06em;margin-right:12px;border-radius:3px}
+.chip.f{background:var(--ink);color:var(--paper)}
+
+/* s4 photo */
+.photo{position:absolute;inset:0;overflow:hidden;background:#222}
+.photo img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.pcap{position:absolute;left:120px;bottom:120px;background:var(--paper);padding:30px 36px 32px;max-width:860px;border-left:8px solid var(--red)}
+
+/* s5 flow */
+.node{position:absolute;width:260px;border:1.5px solid var(--ink);background:var(--paper);padding:20px 22px 22px;border-radius:4px}
+.node .ix{font:700 14px/1 var(--mono);letter-spacing:.16em;color:var(--red)}
+.node .t{font:700 30px/1.2 var(--sans);margin-top:12px;letter-spacing:-.01em}
+.node .s{font:400 17px/1.45 var(--cn);color:var(--mute);margin-top:8px}
+.node.k{background:var(--ink);color:var(--paper)}
+.node.k .s{color:#B9B4AA}
+.node.hl{box-shadow:0 0 0 6px rgba(179,36,28,.18);border-color:var(--red)}
+.tag{position:absolute;font:400 16px/1 var(--mono);letter-spacing:.06em;border:1.5px dashed var(--ink);padding:9px 12px;border-radius:3px;background:var(--paper)}
+.role{position:absolute;top:720px;width:540px;border-top:2px solid var(--ink);padding-top:22px}
+.role .n{font:700 16px var(--mono);color:var(--red);letter-spacing:.16em}
+.role .t{font:800 34px/1.25 var(--cn);margin-top:12px;letter-spacing:-.01em}
+.role .d{font:400 20px/1.5 var(--cn);color:var(--mute);margin-top:10px}
+svg.wires{position:absolute;inset:0;overflow:visible}
+.pk{position:absolute;width:12px;height:12px;background:var(--red);margin:-6px 0 0 -6px}
+
+/* s6 routing */
+.h2{font:900 66px/1.22 var(--cn);letter-spacing:-.015em}
+.col{position:absolute;top:580px;width:400px;height:300px;border-top:2px solid var(--ink);padding-top:18px}
+.col .nm{font:700 34px/1 var(--mono);letter-spacing:.06em;display:flex;justify-content:space-between}
+.col .nm em{font-style:normal;font-weight:400;font-size:20px;color:var(--mute)}
+.col .ds{font:400 19px/1.5 var(--cn);color:var(--mute);margin-top:12px;height:58px}
+.col.now{border-top:6px solid var(--red)}
+.col.now .nm{color:var(--red)}
+.ev{position:absolute;left:0;top:0;width:360px;height:78px;background:var(--paper);border:1.5px solid var(--ink);border-radius:4px;padding:12px 16px}
+.ev .g{font:400 13px/1 var(--mono);letter-spacing:.12em;color:var(--mute)}
+.ev .tt{font:700 24px/1.2 var(--cn);margin-top:9px;white-space:nowrap}
+.ev.now{border:2.5px solid var(--red)}
+.ev.now .g{color:var(--red)}
+.ev .x{position:absolute;left:14px;right:14px;top:50%;height:2px;background:var(--ink);transform-origin:left;transform:scaleX(0)}
+.router{position:absolute;left:870px;top:432px;width:180px;height:44px;background:var(--ink);color:var(--paper);font:700 17px/44px var(--mono);letter-spacing:.2em;text-align:center;border-radius:3px}
+.reason{position:absolute;left:1080px;top:442px;font:400 20px/1.3 var(--mono);color:var(--red);white-space:nowrap}
+.pill{display:inline-block;padding:9px 14px;border:1.5px solid var(--ink);font:400 17px/1 var(--mono);letter-spacing:.08em;margin-left:8px;border-radius:3px}
+.pill.on{background:var(--ink);color:var(--paper)}
+.stamp{position:absolute;right:-18px;top:-20px;border:3px solid var(--red);color:var(--red);font:700 22px/1 var(--mono);letter-spacing:.14em;padding:6px 10px;background:var(--paper);transform:rotate(-8deg)}
+
+/* s7 */
+.plabel{position:absolute;top:790px;width:524px}
+.plabel .a{font:700 24px/1 var(--mono);letter-spacing:.14em}
+.plabel .b{font:500 26px/1.4 var(--cn);margin-top:12px}
+
+/* s8 */
+.tile{position:absolute;top:320px;width:540px;height:405px;overflow:hidden;background:#222;border-radius:4px}
+.tile img{position:absolute;object-fit:cover}
+.tcap{position:absolute;top:748px;width:540px;font:700 20px/1 var(--mono);letter-spacing:.12em}
+.tcap span{font:400 20px var(--cn);letter-spacing:0;color:var(--mute);margin-left:10px}
+
+/* s9 */
+.agent{position:absolute;left:1010px;width:290px;height:58px;border:1.5px solid var(--ink);background:var(--paper);border-radius:4px;font:600 22px/56px var(--cn);padding-left:20px}
+.agent::after{content:"";position:absolute;right:16px;top:23px;width:10px;height:10px;background:var(--ink)}
+.agent.me{background:var(--ink);color:var(--paper)}
+.agent.me::after{background:var(--red)}
+.fact{position:absolute;top:790px;width:390px;border-top:2px solid var(--ink);padding-top:20px}
+.fact .l{font:700 15px/1 var(--mono);letter-spacing:.18em;color:var(--red)}
+.fact .v{font:800 32px/1.2 var(--cn);margin-top:14px}
+.fact .d{font:400 19px/1.4 var(--cn);color:var(--mute);margin-top:8px}
+
+/* ============ player UI (outside the 1920x1080 frame) ============ */
+body.player{background:#0E0E0D;height:100vh}
+body.player #stage{position:absolute;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.04),0 30px 120px rgba(0,0,0,.6)}
+#ui{position:fixed;inset:0;pointer-events:none;font-family:var(--mono);z-index:100}
+#ui button{font-family:var(--mono);cursor:pointer;border:0;background:none;color:inherit}
+#gate{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;
+  background:rgba(236,233,226,.72);backdrop-filter:blur(10px) saturate(.9);transition:opacity .6s ease, visibility .6s}
+#gate.off{opacity:0;visibility:hidden}
+.gcard{text-align:center;color:var(--ink)}
+.gk{font:700 13px/1 var(--mono);letter-spacing:.3em;color:var(--red)}
+.gw{font:700 clamp(48px,8vw,112px)/1 var(--sans);letter-spacing:-.045em;margin-top:22px}
+.gc{font:500 clamp(16px,1.6vw,22px)/1 var(--cn);color:var(--mute);margin-top:18px;letter-spacing:.04em}
+#gplay{margin-top:44px;display:inline-flex;align-items:center;gap:16px;background:var(--ink)!important;color:var(--paper)!important;
+  padding:18px 30px 18px 26px;border-radius:4px;font:700 16px/1 var(--mono)!important;letter-spacing:.24em;transition:transform .2s, background .2s}
+#gplay:hover{transform:translateY(-2px);background:var(--red)!important}
+#gplay em{font:400 13px var(--cn);letter-spacing:.04em;font-style:normal;opacity:.6;border-left:1px solid rgba(236,233,226,.3);padding-left:16px}
+.tri{display:inline-block;width:0;height:0;border-left:13px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent}
+#gplay .tri{border-left-color:var(--red)}
+#gplay:hover .tri{border-left-color:var(--paper)}
+.gkeys{margin-top:34px;font:400 12px/1 var(--cn);color:var(--mute);letter-spacing:.06em}
+.gkeys b{font:700 11px var(--mono);color:var(--ink);border:1px solid rgba(20,20,20,.3);padding:3px 6px;border-radius:3px;margin:0 6px 0 14px}
+#end{position:absolute;left:50%;top:912px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;opacity:0;transition:opacity .6s;z-index:70;pointer-events:none;white-space:nowrap}
+#end.on{opacity:1;pointer-events:auto}
+#end button,#end a{border:0;cursor:pointer;background:var(--ink)!important;color:var(--paper)!important;padding:18px 26px;border-radius:4px;font:700 18px/1 var(--mono);letter-spacing:.14em;text-decoration:none;transition:background .2s}
+body.player #tc,body.player #prog{display:none}
+#end a,#end button.alt{background:var(--paper)!important;color:var(--ink)!important;letter-spacing:.04em;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--ink);font-family:var(--cn)}
+#end a{font-family:var(--mono);font-weight:400}
+#end button:hover{background:var(--red)!important;color:var(--paper)!important;box-shadow:none}
+#back-site{position:absolute;left:22px;top:18px;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;background:rgba(20,20,20,.82);backdrop-filter:blur(8px);color:var(--paper);border-radius:5px;font:500 13px/1 var(--cn);text-decoration:none;pointer-events:auto;box-shadow:inset 0 0 0 1px rgba(236,233,226,.22),0 8px 24px rgba(0,0,0,.3);transition:opacity .45s,transform .45s,background .2s}
+#back-site:hover{background:var(--red)}
+#ui.idle #back-site{opacity:0;transform:translateY(-8px);pointer-events:none}
+#bar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(1120px,92vw);height:52px;display:flex;align-items:center;gap:16px;
+  padding:0 16px 0 10px;background:rgba(20,20,20,.86);backdrop-filter:blur(8px);color:var(--paper);border-radius:6px;pointer-events:auto;
+  transition:opacity .5s, transform .5s;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#ui.idle #bar{opacity:0;transform:translate(-50%,10px)}
+#ui.idle{cursor:none}
+#pp{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:4px}
+#pp:hover{background:rgba(255,255,255,.08)}
+#ui.playing #pp .tri{border:0;width:12px;height:14px;border-left:4px solid var(--paper);border-right:4px solid var(--paper)}
+#chap{font:400 13px/1 var(--cn);letter-spacing:.06em;color:#BDB8AE;min-width:132px;white-space:nowrap}
+#track{position:relative;flex:1;height:30px;cursor:pointer;touch-action:none}
+#rail,#fill{position:absolute;left:0;top:14px;height:2px;background:rgba(236,233,226,.22);width:100%}
+#fill{background:var(--red);width:0}
+#ticks i{position:absolute;top:10px;width:2px;height:10px;background:rgba(236,233,226,.5);margin-left:-1px}
+#head{position:absolute;top:9px;width:12px;height:12px;background:var(--red);margin-left:-6px;transition:transform .15s}
+#track:hover #head{transform:scale(1.25)}
+#tip{position:absolute;bottom:34px;transform:translateX(-50%);background:var(--paper);color:var(--ink);font:400 12px/1 var(--cn);padding:7px 9px;border-radius:3px;white-space:nowrap;opacity:0;transition:opacity .15s}
+#track:hover #tip{opacity:1}
+#time{font:400 13px/1 var(--mono);letter-spacing:.06em;color:#BDB8AE;white-space:nowrap}
+#mute,#fs{font:700 12px/1 var(--mono)!important;letter-spacing:.14em;padding:8px 10px!important;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(236,233,226,.3)}
+#mute.off{color:var(--red)!important;box-shadow:inset 0 0 0 1px var(--red)}
+#fs{font-size:15px!important;letter-spacing:0}
+#mute:hover,#fs:hover{background:rgba(255,255,255,.08)!important}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bgdots"></div>
+
+  <!-- S1: old way -->
+  <section class="scene" id="s1">
+    <div class="chat abs will" id="s1chat">
+      <div class="bar"><b></b><b></b><b></b>&nbsp;&nbsp;CHAT · 聊天窗口<span>you → AI</span></div>
+      <div class="body">
+        <div class="bub me will" id="s1me"><span class="who">YOU</span><span id="s1type"></span><i class="caret" id="s1caret"></i></div>
+        <div class="dots will" id="s1dots"><i></i><i></i><i></i></div>
+        <div class="bub ai will" id="s1ai"><span class="who">AI</span>好的，已经记下了。</div>
+      </div>
+    </div>
+    <div class="cap1 abs will" id="s1c1" style="top:610px">AI 知道的越来越多，</div>
+    <div class="cap1 abs will" id="s1c2" style="top:682px">可它想提醒你时，还得<span class="red">你自己</span>打开聊天窗口。</div>
+    <div class="abs en will" id="s1en" style="left:0;right:0;top:790px;text-align:center">Your AI knows more and more. But it still can't reach you.</div>
+  </section>
+
+  <!-- S2: flip -->
+  <section class="scene" id="s2">
+    <div class="abs will" id="s2l1" style="left:180px;top:300px"><span class="big" id="s2l1t" style="position:relative;display:inline-block">以前，总是我去找 AI。<i class="strike" id="s2strike"></i></span></div>
+    <div class="abs will" id="s2l2" style="left:180px;top:470px"><span class="big">现在，轮到 AI 来<span class="red" style="position:relative;display:inline-block">敲敲门<i class="ring" id="r1"></i><i class="ring" id="r2"></i><i class="ring" id="r3"></i></span>了。</span></div>
+    <div class="abs en will" id="s2en" style="left:186px;top:640px;font-size:30px">Now it’s the AI’s turn to knock.</div>
+    <div class="abs mono will" id="s2kk" style="left:186px;top:720px;font-size:18px;letter-spacing:.3em;color:var(--red)">KNOCK · KNOCK</div>
+  </section>
+
+  <!-- S3: title -->
+  <section class="scene" id="s3">
+    <div class="device will" id="s3dev" style="left:150px;top:250px"><div class="scr"><canvas id="cv3" style="width:640px;height:480px"></canvas><div class="glare"></div></div><div class="fpc"></div></div>
+    <div class="abs" style="left:950px;top:236px;width:860px">
+      <div class="kicker red will" id="s3k">OPEN SOURCE · ESP32 E-PAPER</div>
+      <div class="word will" id="s3w" style="margin-top:28px">Attention<br>Router</div>
+      <div class="will" id="s3cn" style="font:700 54px/1 var(--cn);margin-top:26px;letter-spacing:.06em">注意力路由器</div>
+      <div class="rule will" id="s3rule" style="margin-top:36px;width:120px;transform-origin:left"></div>
+      <div class="will" id="s3tag" style="font:800 36px/1.3 var(--cn);margin-top:34px">Agent 的 Attention I/O</div>
+      <div class="will mute" id="s3desc" style="font:400 24px/1.6 var(--cn);margin-top:14px">给你自己的 AI 一块桌面电子纸，<br>让它在真正需要的时候，主动来找你。</div>
+      <div class="will" id="s3chips" style="margin-top:34px"><span class="chip f">ESP32</span><span class="chip">4.2″ 400×300 黑白红</span><span class="chip">LOCAL-FIRST</span><span class="chip">v0.1.0</span></div>
+    </div>
+  </section>
+
+  <!-- S4: photo -->
+  <section class="scene" id="s4">
+    <div class="photo will" id="s4ph"><img id="s4img" src="assets/hardware-overview.jpg" style="object-position:50% 62%"></div>
+    <div class="pcap will" id="s4cap">
+      <div class="kicker red">REAL HARDWARE · 真机实拍</div>
+      <div style="font:800 40px/1.35 var(--cn);margin-top:16px">不占手机，也不占电脑屏幕。</div>
+      <div style="font:400 24px/1.5 var(--cn);margin-top:10px" class="mute">放在键盘旁边，抬头看一眼，就知道注意力该放在哪里。</div>
+    </div>
+  </section>
+
+  <!-- S5: flow -->
+  <section class="scene" id="s5">
+    <div class="abs will" id="s5h" style="left:120px;top:140px">
+      <div class="kicker red">HOW IT WORKS</div>
+      <div class="h2" style="margin-top:16px;font-size:58px">它是怎么工作的？</div>
+    </div>
+    <svg class="wires" id="s5svg" width="1920" height="1080"></svg>
+    <div class="tag will" id="s5t1" style="left:470px;top:300px">你授权的上下文</div>
+    <div class="tag will" id="s5t2" style="left:830px;top:300px">你的脚本 / 手动输入</div>
+    <div class="node will" id="n1" style="left:110px;top:400px"><div class="ix">01</div><div class="t">你</div><div class="s">语音或文字</div></div>
+    <div class="node will" id="n2" style="left:470px;top:400px"><div class="ix">02</div><div class="t">你的 Agent</div><div class="s">GrokBot · DeepSeekBot<br>或你自己的 AI</div></div>
+    <div class="node will" id="n3" style="left:830px;top:400px"><div class="ix">03</div><div class="t">Windows Hub</div><div class="s">任务 · 工作上下文<br>· 事件</div></div>
+    <div class="node k will" id="n4" style="left:1190px;top:400px"><div class="ix">04</div><div class="t">Attention Router</div><div class="s">注意力路由规则</div></div>
+    <div class="node will" id="n5" style="left:1560px;top:300px;width:250px"><div class="ix">OUT</div><div class="t">Web Console</div><div class="s">管理与确认</div></div>
+    <div class="node will" id="n6" style="left:1560px;top:520px;width:250px"><div class="ix">OUT</div><div class="t">ESP32 电子纸</div><div class="s">桌面上的输出窗口</div></div>
+    <div class="role will" id="ro1" style="left:120px"><div class="n">AGENT</div><div class="t">Agent 负责理解你</div><div class="d">能参考什么，取决于你给它的<br>工具与权限。</div></div>
+    <div class="role will" id="ro2" style="left:690px"><div class="n">ROUTER</div><div class="t">Router 决定信息何时出现</div><div class="d">按授权、时间与工作状态，<br>用确定性规则判断。</div></div>
+    <div class="role will" id="ro3" style="left:1260px"><div class="n">E-PAPER</div><div class="t">电子纸把它带到你眼前</div><div class="d">独立、低干扰——<br>不是另一块聊天屏幕。</div></div>
+  </section>
+
+  <!-- S6: routing -->
+  <section class="scene" id="s6">
+    <div class="abs will" id="s6h" style="left:120px;top:140px">
+      <div class="kicker red">ATTENTION ROUTING</div>
+      <div class="h2" style="margin-top:16px">AI 要知道什么时候该说话，<br>什么时候<span class="red">不该</span>说话。</div>
+    </div>
+    <div class="abs will" id="s6mode" style="right:120px;top:168px;text-align:right">
+      <div class="kicker mute">WORK CONTEXT</div>
+      <div style="margin-top:16px"><span class="pill">AUTO</span><span class="pill on">CODING</span><span class="pill">IDLE</span><span class="pill">QUIET</span></div>
+      <div class="cn mute" style="font-size:19px;margin-top:14px">你正在写代码，别轻易打断</div>
+    </div>
+    <svg class="wires" id="s6svg" width="1920" height="1080"></svg>
+    <div class="router will" id="s6router">ROUTER</div>
+    <div class="col now will" id="c0" style="left:130px"><div class="nm">NOW<em id="k0">0</em></div><div class="ds">值得现在提醒<br>同一时刻最多一个</div></div>
+    <div class="col will" id="c1" style="left:550px"><div class="nm">QUEUE<em id="k1">0</em></div><div class="ds">还没到时间或不宜打断<br>先排队</div></div>
+    <div class="col will" id="c2" style="left:970px"><div class="nm">DIGEST<em id="k2">0</em></div><div class="ds">留下信息<br>但不主动打断</div></div>
+    <div class="col will" id="c3" style="left:1390px"><div class="nm">DROP<em id="k3">0</em></div><div class="ds">已取消、已确认或失效<br>不再占用注意力</div></div>
+    <div class="reason will" id="s6reason"></div>
+    <div class="ev will" id="e0"><div class="g">WAIT_RESULT · CODEX</div><div class="tt">等待 Codex 任务结果</div><i class="x"></i></div>
+    <div class="ev will" id="e1"><div class="g">STATUS · MORNING RADAR</div><div class="tt">晨报状态已更新</div><i class="x"></i></div>
+    <div class="ev will" id="e2"><div class="g">CANCELLED</div><div class="tt">下午的会议已取消</div><i class="x"></i></div>
+    <div class="ev now will" id="e3"><div class="g">AUTHORIZED · REMINDER</div><div class="tt">提醒：晚上记得洗衣服</div><i class="x"></i><div class="stamp will" id="s6stamp">ACK</div></div>
+    <div class="abs cn mute will" id="s6ack" style="left:130px;top:850px;font-size:21px">ACK 只表示「知道了」，不会把 Todo 误标成已完成。</div>
+  </section>
+
+  <!-- S7: pages -->
+  <section class="scene" id="s7">
+    <div class="abs will" id="s7h" style="left:120px;top:140px">
+      <div class="kicker red">THREE PAGES</div>
+      <div class="h2" style="margin-top:16px;font-size:58px">抬头一眼，就知道现在该做什么。</div>
+    </div>
+    <div class="device will" id="d7a" style="left:114px;top:340px"><div class="scr"><canvas id="cv7a" style="width:480px;height:360px"></canvas><div class="glare"></div></div></div>
+    <div class="device will" id="d7b" style="left:698px;top:340px"><div class="scr"><canvas id="cv7b" style="width:480px;height:360px"></canvas><div class="glare"></div></div></div>
+    <div class="device will" id="d7c" style="left:1282px;top:340px"><div class="scr"><canvas id="cv7c" style="width:480px;height:360px"></canvas><div class="glare"></div></div></div>
+    <div class="plabel will" id="l7a" style="left:114px"><div class="a">HOME</div><div class="b">每天的待办与状态</div></div>
+    <div class="plabel will" id="l7b" style="left:698px"><div class="a">WORKSPACE</div><div class="b">Current · Next · 工作状态</div></div>
+    <div class="plabel will" id="l7c" style="left:1282px"><div class="a red">INTERRUPT</div><div class="b">重要的事，主动来敲门</div></div>
+  </section>
+
+  <!-- S8: real photos -->
+  <section class="scene" id="s8">
+    <div class="abs will" id="s8h" style="left:120px;top:140px">
+      <div class="kicker red">NOT A RENDER</div>
+      <div class="h2" style="margin-top:16px;font-size:58px">不是概念图，它真的在桌上运行。</div>
+    </div>
+    <div class="tile will" id="t1" style="left:120px"><img src="assets/device-workspace.jpg" style="left:0;top:0;width:100%;height:100%;object-position:62% 55%"></div>
+    <div class="tile will" id="t2" style="left:690px"><img src="assets/device-interrupt.jpg" style="left:0;top:0;width:100%;height:100%;object-position:50% 46%"></div>
+    <div class="tile will" id="t3" style="left:1260px"><img src="assets/device-tibo.jpg" style="left:0;top:0;width:100%;height:100%;object-position:20% 75%"></div>
+    <div class="tcap will" id="tc1" style="left:120px">WORKSPACE<span>当前事项与下一步</span></div>
+    <div class="tcap will" id="tc2" style="left:690px">INTERRUPT<span>等待手动确认</span></div>
+    <div class="tcap will" id="tc3" style="left:1260px">TIBO RESET<span>可选实验模块</span></div>
+    <div class="abs mono mute will" id="s8note" style="left:120px;top:812px;font-size:17px;letter-spacing:.04em">* 原型页面实拍，保留 SIMULATED / STALE 标记；公开候选固件的最终真机验收仍在进行中。</div>
+  </section>
+
+  <!-- S9: BYOA -->
+  <section class="scene" id="s9">
+    <div class="abs will" id="s9h" style="left:120px;top:150px">
+      <div class="kicker red">BRING YOUR OWN AGENT</div>
+      <div class="word" style="margin-top:26px;font-size:112px">Bring Your<br>Own Agent</div>
+      <div class="cn" style="font:700 32px/1.4 var(--cn);margin-top:30px">不必用和我一样的 AI——<br>用你自己的。</div>
+    </div>
+    <svg class="wires" id="s9svg" width="1920" height="1080"></svg>
+    <div class="agent will" id="a0" style="top:160px">GrokBot</div>
+    <div class="agent will" id="a1" style="top:232px">DeepSeekBot</div>
+    <div class="agent will" id="a2" style="top:304px">MCP 工具</div>
+    <div class="agent will" id="a3" style="top:376px">本地 HTTP API</div>
+    <div class="agent will" id="a4" style="top:448px">你自己的脚本</div>
+    <div class="agent me will" id="a5" style="top:520px">你自己的 Agent</div>
+    <div class="device will" id="d9" style="left:1440px;top:262px"><div class="scr"><canvas id="cv9" style="width:320px;height:240px"></canvas><div class="glare"></div></div></div>
+    <div class="fact will" id="f0" style="left:120px"><div class="l">LOCAL-FIRST</div><div class="v">本地优先</div><div class="d">不把 Hub 暴露到公网</div></div>
+    <div class="fact will" id="f1" style="left:540px"><div class="l">NO LLM INSIDE</div><div class="v">Hub 不调用 LLM</div><div class="d">智能来自你接入的 Agent</div></div>
+    <div class="fact will" id="f2" style="left:960px"><div class="l">NO HARDWARE?</div><div class="v">5 分钟先体验</div><div class="d">Windows + Python 3.13</div></div>
+    <div class="fact will" id="f3" style="left:1380px"><div class="l">OPEN SOURCE</div><div class="v">MIT · GPL-3.0</div><div class="d">Hub 用 MIT，原创固件用 GPL-3.0</div></div>
+  </section>
+
+  <!-- S10a: statement -->
+  <section class="scene" id="s10">
+    <div class="abs will" id="s10l1" style="left:0;right:0;top:380px;text-align:center;font:900 76px/1.3 var(--cn);letter-spacing:-.015em">让你的 AI 不只待在聊天窗口里，</div>
+    <div class="abs will" id="s10l2" style="left:0;right:0;top:490px;text-align:center;font:900 76px/1.3 var(--cn);letter-spacing:-.015em">而是在真正需要的时候，<span class="red">主动来找你</span>。</div>
+  </section>
+
+  <!-- S11: end card -->
+  <section class="scene" id="s11">
+    <div class="device will" id="d11" style="left:672px;top:120px"><div class="scr"><canvas id="cv11" style="width:528px;height:396px"></canvas><div class="glare"></div></div><div class="fpc"></div></div>
+    <div class="abs will" id="s11w" style="left:0;right:0;top:650px;text-align:center"><span class="word" style="font-size:92px">Attention Router</span></div>
+    <div class="abs will" id="s11u" style="left:0;right:0;top:778px;text-align:center;font:400 32px var(--mono);letter-spacing:.04em">github.com/<b>Tkkdy</b>/attention-router</div>
+    <div class="abs will cn mute" id="s11s" style="left:0;right:0;top:842px;text-align:center;font-size:22px">v0.1.0 源码版 · 欢迎 Star / Issue / Pull Request</div>
+  </section>
+
+  <!-- chrome -->
+  <div id="chrome">
+    <i class="crop tl"></i><i class="crop tr"></i><i class="crop bl"></i><i class="crop br"></i>
+    <div class="abs" id="brand"><i></i>ATTENTION ROUTER</div>
+    <div class="abs" id="section"></div>
+    <div class="abs" id="tc">00:00</div>
+    <div class="abs" id="url">github.com/Tkkdy/attention-router</div>
+    <div class="abs" id="prog"></div>
+  </div>
+  <canvas id="flash" width="48" height="27"></canvas>
+  <div class="grain"></div>
+</div>
+
+<script>
+/* ============ utilities ============ */
+const DURATION = 64;
+const $ = id => document.getElementById(id);
+const clamp = (v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const P = (t,a,d)=>clamp((t-a)/d);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const E = {
+  out3:t=>1-Math.pow(1-t,3), out4:t=>1-Math.pow(1-t,4),
+  io3:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,
+  outExpo:t=>t>=1?1:1-Math.pow(2,-10*t),
+  outBack:t=>{const c1=1.5,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);}
+};
+function hash(a,b,c){let h=(a*374761393+b*668265263+c*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return ((h^(h>>>16))>>>0)/4294967295;}
+// enter/exit helper
+function show(el,t,a,o={}){
+  const d=o.d??.8, y=o.y??28, x=o.x??0, s=o.s??0, blur=o.blur??6;
+  const p=(o.ease||E.out4)(P(t,a,d));
+  let op=p, ty=(1-p)*y, tx=(1-p)*x, sc=1-(1-p)*s, bl=(1-p)*blur;
+  if(o.out!=null){const q=E.io3(P(t,o.out,o.od??.55)); op*=1-q; ty-=q*(o.oy??18); bl+=q*(o.ob??4);}
+  el.style.opacity=op.toFixed(4);
+  el.style.transform=`translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${sc.toFixed(4)})`;
+  el.style.filter=bl>.05?`blur(${bl.toFixed(2)}px)`:'none';
+  return p;
+}
+
+/* ============ e-paper renderer (true 400x300, 3 colors) ============ */
+const EP={paper:[226,223,215],ink:[24,24,24],red:[160,28,30]};
+class EPaper{
+  constructor(cv){this.cv=cv;cv.width=400;cv.height=300;this.ctx=cv.getContext('2d',{willReadFrequently:true});
+    this.bufs={};this.key=null;}
+  page(name,fn){ // render & cache quantized page
+    if(this.bufs[name])return this.bufs[name];
+    const c=document.createElement('canvas');c.width=400;c.height=300;const x=c.getContext('2d',{willReadFrequently:true});
+    x.fillStyle='#fff';x.fillRect(0,0,400,300);x.textBaseline='alphabetic';fn(x);
+    const img=x.getImageData(0,0,400,300),d=img.data;
+    for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];let C;
+      if(r>110&&r-g>45&&r-b>45)C=EP.red;else C=(0.3*r+0.59*g+0.11*b)<165?EP.ink:EP.paper;
+      d[i]=C[0];d[i+1]=C[1];d[i+2]=C[2];d[i+3]=255;}
+    x.putImageData(img,0,0);this.bufs[name]=c;return c;
+  }
+  // layers: array of canvas | color string; p 0..1 dissolve through them with block noise
+  draw(layers,p,seed=1){
+    const ctx=this.ctx,n=layers.length-1,f=clamp(p)*n,i=Math.min(n-1,Math.floor(f)),q=f-i;
+    const A=layers[i],B=layers[i+1];
+    const put=(L,x,y,w,h)=>{if(typeof L==='string'){ctx.fillStyle=L;ctx.fillRect(x,y,w,h);}else ctx.drawImage(L,x,y,w,h,x,y,w,h);};
+    if(q<=0.0001){put(A,0,0,400,300);return;} if(q>=.9999){put(B,0,0,400,300);return;}
+    put(A,0,0,400,300);
+    const bs=10;
+    for(let by=0;by<30;by++)for(let bx=0;bx<40;bx++){
+      const h=hash(bx,by,seed*31+i);const lag=(by/30)*.35; // slight top-down sweep
+      if(h*.65+lag<q*1.0)put(B,bx*bs,by*bs,bs,bs);
+    }
+  }
+  still(L){this.draw([L,L],0);}
+}
+const PAPER=`rgb(${EP.paper})`,INK=`rgb(${EP.ink})`,RED=`rgb(${EP.red})`;
+function refreshLayers(from,to){return [from,INK,RED,PAPER,to];}
+
+/* page drawings — authored at native 400x300 */
+const F={m:(s,w='')=>`${w} ${s}px Consolas`,c:(s,w='')=>`${w} ${s}px SimHei`};
+function T(x,txt,X,Y,font,col='#000',align='left'){x.font=font;x.fillStyle=col;x.textAlign=align;x.fillText(txt,X,Y);}
+function L(x,x1,y1,x2,y2,w=2,col='#000'){x.fillStyle=col;if(y1===y2)x.fillRect(x1,y1,x2-x1,w);else x.fillRect(x1,y1,w,y2-y1);}
+function box(x,X,Y,s=13){x.strokeStyle='#000';x.lineWidth=2;x.strokeRect(X+1,Y+1,s-2,s-2);}
+const PAGES={
+  title(x){
+    T(x,'ATTENTION I/O',20,30,F.m(13,'bold'));T(x,'v0.1.0',380,30,F.m(13,'bold'),'#d00','right');
+    L(x,20,40,380,40);
+    T(x,'ATTENTION',18,104,F.m(54,'bold'));T(x,'ROUTER',18,160,F.m(54,'bold'));
+    x.fillStyle='#d00';x.fillRect(222,118,22,44);
+    T(x,'注意力路由器',20,200,F.c(26));
+    L(x,20,216,380,216);
+    T(x,'KNOCK KNOCK —',20,246,F.m(15,'bold'));T(x,"IT'S YOUR AI.",160,246,F.m(15,'bold'),'#d00');
+    T(x,'A CALMER, BRIGHTER YOU',20,280,F.m(12));
+  },
+  home(x){
+    T(x,'NOV 29  *  SUN',18,40,F.m(26,'bold'));L(x,18,46,232,46,2);
+    T(x,'LOCAL',382,24,F.m(11,'bold'),'#d00','right');
+    // sun
+    x.fillStyle='#000';x.beginPath();x.arc(40,88,13,0,7);x.fill();
+    for(let k=0;k<8;k++){const a=k*Math.PI/4;x.fillRect(40+Math.cos(a)*20-2,88+Math.sin(a)*20-2,4,4);}
+    T(x,'12°',72,104,F.m(40,'bold'));T(x,'CLEAR',150,104,F.m(11));
+    L(x,212,62,212,118,2);
+    x.strokeStyle='#000';x.lineWidth=2;[18,11,4].forEach(r=>{x.beginPath();x.arc(250,90,r,0,7);x.stroke();});
+    x.fillStyle='#d00';x.beginPath();x.arc(262,77,5,0,7);x.fill();
+    T(x,'RADAR',282,84,F.m(12,'bold'));T(x,'SUCCESS',282,102,F.m(12));
+    L(x,18,128,382,128);T(x,'TODAY',18,148,F.m(11,'bold'));
+    [['开源 ESP32 项目','本周主线'],['看项目进展','明天'],['晚上洗衣服','今晚']].forEach((r,k)=>{const y=176+k*27;box(x,18,y-13);T(x,r[0],40,y,F.c(18));T(x,r[1],382,y,F.c(14),'#000','right');});
+    L(x,18,244,382,244);
+    T(x,'+5',18,266,F.m(12,'bold'));x.fillStyle='#d00';x.fillRect(18,270,18,2);
+    T(x,'MORE IN HUB',42,266,F.m(12));T(x,'A CALMER, BRIGHTER YOU',18,288,F.m(11));
+  },
+  workspace(x){
+    T(x,'WORKSPACE',18,24,F.m(12,'bold'));T(x,'CODING',382,24,F.m(12,'bold'),'#d00','right');
+    T(x,'Attention Router',18,60,F.m(27,'bold'));
+    T(x,'CURRENT',18,82,F.m(11));T(x,'录制介绍视频 | 本周主线',18,106,F.c(19));
+    L(x,18,118,382,118);
+    T(x,'NEXT / USER ORDER',18,138,F.m(11));T(x,'+36 MORE IN HUB',382,138,F.m(11),'#000','right');
+    ['写周报 | 今天','服务器部署','回复 Issue'].forEach((s,k)=>{const y=162+k*24;box(x,18,y-13);T(x,s,40,y,F.c(17));});
+    L(x,18,222,382,222);
+    T(x,'AGENT SUGGESTION',18,240,F.m(11,'bold'));T(x,'Check the trace before ack.',18,260,F.m(13));
+    L(x,18,270,382,270);
+    T(x,'MODE',18,291,F.m(11,'bold'));
+    let X=62;['AUTO','CODING','IDLE','QUIET'].forEach(m=>{x.font=F.m(11,'bold');const w=x.measureText(m).width+10;
+      if(m==='CODING'){x.fillStyle='#000';x.fillRect(X-5,279,w,16);T(x,m,X,291,F.m(11,'bold'),'#fff');}else T(x,m,X,291,F.m(11,'bold'));X+=w+10;});
+  },
+  interrupt(x){
+    T(x,'INTERRUPT',18,24,F.m(12,'bold'));T(x,'NOW',382,24,F.m(12,'bold'),'#d00','right');
+    x.fillStyle='#d00';x.beginPath();x.moveTo(200,46);x.lineTo(232,102);x.lineTo(168,102);x.closePath();x.fill();
+    x.fillStyle='#fff';x.fillRect(197,62,6,24);x.fillRect(197,91,6,6);
+    x.fillStyle='#d00';
+    for(const s of [-1,1]){x.fillRect(200+s*48-(s<0?16:0),88,16,3);x.fillRect(200+s*44-(s<0?12:0),50,12,3);}
+    T(x,'晚上记得提醒我洗衣服',200,142,F.c(17),'#000','center');
+    T(x,'快去洗衣服！',200,190,F.c(38,'bold'),'#d00','center');
+    T(x,'ACTION REQUIRED',200,226,F.m(12,'bold'),'#000','center');
+    x.fillStyle='#d00';x.beginPath();x.roundRect(96,240,208,36,4);x.fill();
+    T(x,'ACK IN HUB WEB',200,263,F.m(14,'bold'),'#fff','center');
+  },
+  agents(x){
+    T(x,'AGENT LINK',18,26,F.m(14,'bold'));T(x,'LOCAL',382,26,F.m(14,'bold'),'#d00','right');
+    L(x,18,38,382,38);
+    T(x,'READY',18,100,F.m(52,'bold'));
+    x.fillStyle='#d00';x.fillRect(190,64,26,40);
+    T(x,'等待你的 AI 接入',18,140,F.c(22));
+    L(x,18,160,382,160);
+    ['HTTP  127.0.0.1:8765','MCP   EXPERIMENTAL','AUTH  REQUIRED'].forEach((s,k)=>T(x,s,18,190+k*28,F.m(16,'bold')));
+    T(x,'NEVER EXPOSE TO PUBLIC NET',18,284,F.m(12),'#d00');
+  },
+  knock(x){
+    T(x,'ATTENTION ROUTER',200,30,F.m(13,'bold'),'#000','center');
+    L(x,20,42,380,42);
+    T(x,'KNOCK',200,122,F.m(68,'bold'),'#000','center');
+    T(x,'KNOCK',200,196,F.m(68,'bold'),'#d00','center');
+    L(x,20,222,380,222);
+    T(x,"IT'S YOUR AI.",200,256,F.m(18,'bold'),'#000','center');
+    T(x,'A CALMER, BRIGHTER YOU',200,284,F.m(12),'#000','center');
+  }
+};
+
+const eps={}; ['cv3','cv7a','cv7b','cv7c','cv9','cv11'].forEach(id=>eps[id]=new EPaper($(id)));
+function epRefresh(id,page,t,a,d=1.0,seed=3){
+  const e=eps[id],pg=e.page(page,PAGES[page]);
+  if(t<a){e.still(PAPER);return;}
+  e.draw(refreshLayers(PAPER,pg),P(t,a,d),seed);
+}
+
+/* ============ full-screen e-ink flash ============ */
+const fl=$('flash'),fx=fl.getContext('2d');
+const FLASHES=[10.55,40.1,59.6]; const FLD=.62;
+function flash(t){
+  fx.clearRect(0,0,48,27);
+  for(const a of FLASHES){ if(t<a||t>a+FLD) continue;
+    const p=(t-a)/FLD, layers=[null,'#141414','#B3241C','#ECE9E2',null], n=4,f=p*n,i=Math.min(n-1,Math.floor(f)),q=f-i;
+    for(let by=0;by<27;by++)for(let bx=0;bx<48;bx++){
+      const h=hash(bx,by,i+Math.round(a*10));const L=(h*.7+(bx/48)*.3)<q?layers[i+1]:layers[i];
+      if(L){fx.fillStyle=L;fx.fillRect(bx,by,1,1);}
+    }
+  }
+}
+
+/* ============ scenes ============ */
+const S=[];
+function scene(id,a,b,label,fn){S.push({el:$(id),a,b,label,fn});}
+
+scene('s1',0,6.4,'01 — 旧方式',(t)=>{
+  const out=5.85;
+  show($('s1chat'),t,.15,{y:40,d:1,out});
+  const txt='帮我记一下：明天要看项目进展，晚上记得提醒我洗衣服。';
+  const n=Math.floor(clamp((t-.8)/1.9)*txt.length);
+  $('s1type').textContent=txt.slice(0,n);
+  show($('s1me'),t,.55,{y:16,d:.5,blur:0});
+  $('s1caret').style.opacity=(t<2.9&&Math.floor(t*2.6)%2===0)||(t>.8&&t<2.7)?1:0;
+  const dotsOn=t>2.9&&t<3.5; $('s1dots').style.opacity=dotsOn?1:0;
+  [...$('s1dots').children].forEach((d,k)=>d.style.transform=`translateY(${dotsOn?-Math.max(0,Math.sin((t*9)-k*.9))*7:0}px)`);
+  show($('s1ai'),t,3.5,{y:16,d:.5,blur:0});
+  show($('s1c1'),t,4.0,{out}); show($('s1c2'),t,4.35,{out}); show($('s1en'),t,4.8,{out,blur:2});
+});
+
+scene('s2',6.4,10.86,'02 — 反过来',(t)=>{
+  const p1=show($('s2l1'),t,.2,{y:40,d:.9});
+  const sp=E.io3(P(t,1.55,.45)); $('s2strike').style.width=(sp*104)+'%';
+  $('s2l1t').style.color=sp>0?`rgba(20,20,20,${1-sp*.72})`:'';
+  show($('s2l2'),t,2.0,{y:40,d:.9});
+  [['r1',2.45],['r2',2.7],['r3',2.95]].forEach(([id,a])=>{const q=P(t,a,1.1),el=$(id);const s=60+E.out3(q)*420;
+    el.style.width=el.style.height=s+'px';el.style.opacity=q>0&&q<1?(1-q)*.85:0;el.style.borderWidth=(4-3*q)+'px';});
+  show($('s2en'),t,2.7,{blur:3}); show($('s2kk'),t,2.5,{y:0,blur:0,d:.3});
+  // tiny knock shake
+  const k=(a)=>{const q=P(t,a,.16);return q>0&&q<1?Math.sin(q*Math.PI)*4:0}; $('s2l2').style.translate=`${k(2.45)+k(2.7)}px 0`;
+});
+
+scene('s3',10.86,17.25,'03 — 注意力路由器',(t)=>{
+  const out=5.9;
+  show($('s3dev'),t,0,{y:30,s:.04,d:1.1,blur:0,out});
+  epRefresh('cv3','title',t,.3,1.05,7);
+  show($('s3k'),t,.7,{out}); show($('s3w'),t,.85,{y:40,blur:10,out}); show($('s3cn'),t,1.1,{out});
+  const r=E.out4(P(t,1.4,.8)); $('s3rule').style.transform=`scaleX(${r})`; $('s3rule').style.opacity=t>out?1-P(t,out,.5):1;
+  show($('s3tag'),t,1.6,{out}); show($('s3desc'),t,1.9,{out}); show($('s3chips'),t,2.3,{out});
+});
+
+scene('s4',17.25,21.85,'',(t)=>{
+  const r=E.io3(P(t,0,.9)); $('s4ph').style.clipPath=`inset(0 0 0 ${(1-r)*100}%)`;
+  $('s4ph').style.opacity=1-P(t,4.1,.5);
+  const k=lerp(1.04,1.17,E.io3(P(t,0,4.6))); $('s4img').style.transform=`scale(${k}) translate(${-k*6}px,${-k*10}px)`;
+  show($('s4cap'),t,.9,{x:-30,y:0,out:4.0});
+});
+
+/* flow wires */
+const s5svg=$('s5svg'); const NS='http://www.w3.org/2000/svg';
+const W5=[
+  {d:'M370 475 L470 475',a:1.0},{d:'M730 475 L830 475',a:1.35},{d:'M1090 475 L1190 475',a:1.7},
+  {d:'M1450 475 C1505 475 1505 375 1560 375',a:2.05},{d:'M1450 475 C1505 475 1505 595 1560 595',a:2.1},
+  {d:'M600 343 L600 400',a:1.2,dash:1},{d:'M960 343 L960 400',a:1.55,dash:1}
+];
+W5.forEach(w=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',w.d);p.setAttribute('fill','none');p.setAttribute('stroke','#141414');p.setAttribute('stroke-width','2');s5svg.appendChild(p);w.el=p;w.len=p.getTotalLength();
+  if(w.dash){w.mask=true;} });
+const pk5=[];for(let i=0;i<10;i++){const d=document.createElement('i');d.className='pk';$('s5').appendChild(d);pk5.push(d);}
+scene('s5',21.85,30.85,'04 — 工作原理',(t)=>{
+  const out=8.5;
+  show($('s5h'),t,.15,{out});
+  ['n1','n2','n3','n4','n5','n6'].forEach((id,k)=>show($(id),t,.5+k*.3+(k>3?.05:0),{y:24,out}));
+  show($('s5t1'),t,1.0,{out}); show($('s5t2'),t,1.35,{out});
+  const fo=1-P(t,out,.5);
+  W5.forEach(w=>{const q=E.io3(P(t,w.a,.5));
+    if(w.dash){w.el.setAttribute('stroke-dasharray','6 6');w.el.style.opacity=q*fo;}
+    else{w.el.setAttribute('stroke-dasharray',w.len);w.el.setAttribute('stroke-dashoffset',w.len*(1-q));w.el.style.opacity=fo;}});
+  // packets: travel the chain 0->1->2->(3|4)
+  const chain=[[0,1,2,3],[0,1,2,4]];
+  pk5.forEach((el,i)=>{const st=2.6+i*.55;const tt=t-st;const dur=2.4;
+    if(tt<0||tt>dur||t>out){el.style.opacity=0;return;}
+    const seq=chain[i%2];const seg=Math.min(3,Math.floor(tt/dur*4));const q=(tt/dur*4)-seg;const w=W5[seq[seg]];
+    const pt=w.el.getPointAtLength(w.len*E.io3(clamp(q)));el.style.left=pt.x+'px';el.style.top=pt.y+'px';el.style.opacity=1;});
+  const hl=[[3.2,'n2'],[4.7,'n4'],[6.2,'n6']];
+  ['n2','n4','n6'].forEach(id=>$(id).classList.remove('hl'));
+  let cur=null;hl.forEach(([a,id])=>{if(t>=a&&t<out)cur=id;}); if(cur&&cur!=='n4')$(cur).classList.add('hl');
+  if(cur==='n4')$('n4').style.boxShadow='0 0 0 6px rgba(179,36,28,.25)';else $('n4').style.boxShadow='';
+  show($('ro1'),t,3.2,{out}); show($('ro2'),t,4.7,{out}); show($('ro3'),t,6.2,{out});
+});
+
+/* routing */
+const s6svg=$('s6svg');
+const COLX=[130,550,970,1390];
+const W6=COLX.map((x,i)=>{const cx=x+200;const p=document.createElementNS(NS,'path');
+  p.setAttribute('d',`M960 476 L960 530 L${cx} 530 L${cx} 580`);p.setAttribute('fill','none');p.setAttribute('stroke',i===0?'#B3241C':'#141414');p.setAttribute('stroke-width',i===0?'3':'2');s6svg.appendChild(p);return {el:p,len:p.getTotalLength()};});
+const EV=[{id:'e0',col:1,a:1.9,why:'→ QUEUE · 正在 CODING，先排队'},{id:'e1',col:2,a:3.0,why:'→ DIGEST · 留下信息，不打断'},
+          {id:'e2',col:3,a:4.1,why:'→ DROP · 已取消，不再占用注意力'},{id:'e3',col:0,a:5.2,why:'→ NOW · 已授权，值得现在提醒'}];
+scene('s6',30.85,40.41,'05 — 注意力路由',(t)=>{
+  show($('s6h'),t,.15); show($('s6mode'),t,.6);
+  ['c0','c1','c2','c3'].forEach((id,k)=>show($(id),t,.9+k*.1));
+  show($('s6router'),t,1.1,{y:10});
+  W6.forEach((w,i)=>{const q=E.io3(P(t,1.2+i*.06,.6));w.el.setAttribute('stroke-dasharray',w.len);w.el.setAttribute('stroke-dashoffset',w.len*(1-q));});
+  const counts=[0,0,0,0];let why='',whyOp=0;
+  EV.forEach(e=>{const el=$(e.id);const tt=t-e.a;
+    if(tt<0){el.style.opacity=0;return;}
+    const m1=E.out4(clamp(tt/.55)), m2=E.io3(clamp((tt-.75)/.6));
+    const sx=-420,sy=415, rx=490,ry=415, cx=COLX[e.col]+20, cy=720;
+    let x=lerp(sx,rx,m1),y=sy; if(m2>0){x=lerp(rx,cx,m2);y=lerp(ry,cy,m2)-Math.sin(m2*Math.PI)*30;}
+    el.style.opacity=1;el.style.filter='none';
+    const sc=1+(tt>.45&&tt<.8?.03:0);
+    el.style.transform=`translate(${x}px,${y}px) scale(${sc})`;
+    if(tt>=.45&&tt<2.0){why=e.why;whyOp=Math.min(P(t,e.a+.45,.2),1-P(t,e.a+1.75,.25));}
+    if(m2>=1){counts[e.col]++;
+      if(e.col===3){el.querySelector('.x').style.transform=`scaleX(${E.out3(P(tt,1.4,.4))})`;el.style.opacity=1-.55*P(tt,1.5,.5);}
+      if(e.col===2){el.style.opacity=1-.25*P(tt,1.4,.5);}
+    } else el.querySelector('.x').style.transform='scaleX(0)';
+    if(e.col===0&&m2>=1){const pq=((tt-1.35)%1.1)/1.1;el.style.boxShadow=`0 0 0 ${pq*22}px rgba(179,36,28,${.35*(1-pq)})`;} else el.style.boxShadow='none';
+  });
+  $('s6reason').textContent=why;$('s6reason').style.opacity=whyOp;
+  counts.forEach((c,i)=>$('k'+i).textContent=c);
+  $('s6router').style.background=whyOp>.5?'#B3241C':'';
+  const st=$('s6stamp');const sp=P(t,7.3,.35);st.style.opacity=sp>0?1:0;st.style.transform=`rotate(-8deg) scale(${lerp(1.8,1,E.outBack(sp))})`;
+  show($('s6ack'),t,7.5);
+});
+
+scene('s7',40.41,46.85,'06 — 三个页面',(t)=>{
+  const out=5.95;
+  show($('s7h'),t,.3,{out});
+  [['d7a','cv7a','home',.15,.7],['d7b','cv7b','workspace',.3,1.3],['d7c','cv7c','interrupt',.45,1.9]].forEach(([d,cv,pg,a,r],k)=>{
+    show($(d),t,a,{y:40,d:1,blur:0,out:out+k*.05});epRefresh(cv,pg,t,r,1.0,11+k);});
+  show($('l7a'),t,1.5,{out}); show($('l7b'),t,2.1,{out}); show($('l7c'),t,2.7,{out});
+});
+
+scene('s8',46.85,51.85,'07 — 真机实拍',(t)=>{
+  const out=4.45;
+  show($('s8h'),t,.1,{out});
+  ['t1','t2','t3'].forEach((id,k)=>{const el=$(id);show(el,t,.25+k*.15,{y:60,d:1,blur:0,out});
+    const img=el.querySelector('img');const z=1.02+.06*P(t,0,5);img.style.scale=z;});
+  ['tc1','tc2','tc3'].forEach((id,k)=>show($(id),t,.75+k*.15,{out}));
+  show($('s8note'),t,1.4,{out,blur:0});
+});
+
+const s9svg=$('s9svg');const W9=[];
+for(let i=0;i<6;i++){const y=160+i*72+29;const p=document.createElementNS(NS,'path');
+  p.setAttribute('d',`M1300 ${y} C1370 ${y} 1370 410 1440 410`);p.setAttribute('fill','none');p.setAttribute('stroke',i===5?'#B3241C':'#141414');p.setAttribute('stroke-width',i===5?'3':'1.5');s9svg.appendChild(p);W9.push({el:p,len:p.getTotalLength()});}
+const pk9=[];for(let i=0;i<8;i++){const d=document.createElement('i');d.className='pk';$('s9').appendChild(d);pk9.push(d);}
+scene('s9',51.85,57.45,'08 — 接入你的 Agent',(t)=>{
+  const out=5.15;
+  show($('s9h'),t,.15,{out});
+  for(let i=0;i<6;i++)show($('a'+i),t,.6+i*.12,{x:-30,y:0,out});
+  show($('d9'),t,.5,{y:30,blur:0,out}); epRefresh('cv9','agents',t,.9,1.0,21);
+  const fo=1-P(t,out,.5);
+  W9.forEach((w,i)=>{const q=E.io3(P(t,1.0+i*.1,.5));w.el.setAttribute('stroke-dasharray',w.len);w.el.setAttribute('stroke-dashoffset',w.len*(1-q));w.el.style.opacity=fo;});
+  pk9.forEach((el,i)=>{const st=1.8+i*.42,tt=t-st,dur=.9;if(tt<0||tt>dur||t>out){el.style.opacity=0;return;}
+    const w=W9[(i*5+1)%6];const pt=w.el.getPointAtLength(w.len*E.io3(tt/dur));el.style.left=pt.x+'px';el.style.top=pt.y+'px';el.style.opacity=1;});
+  ['f0','f1','f2','f3'].forEach((id,k)=>show($(id),t,1.9+k*.15,{out}));
+});
+
+scene('s10',57.45,59.91,'09 — 一起来做',(t)=>{
+  show($('s10l1'),t,.15,{y:30,blur:8}); show($('s10l2'),t,.75,{y:30,blur:8});
+});
+
+scene('s11',59.91,DURATION+1,'09 — 一起来做',(t)=>{
+  show($('d11'),t,0,{y:20,s:.03,d:1,blur:0});
+  epRefresh('cv11','knock',t,.25,1.05,31);
+  show($('s11w'),t,1.1,{y:30,blur:10}); show($('s11u'),t,1.45); show($('s11s'),t,1.75);
+});
+
+/* ============ seek ============ */
+function fmt(s){s=Math.max(0,s);const m=Math.floor(s/60),x=Math.floor(s%60);return `${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`;}
+function seek(t){
+  let label='';
+  for(const s of S){const on=t>=s.a&&t<s.b;s.el.style.display=on?'block':'none';if(on){s.fn(t-s.a,t);label=s.label;}}
+  const photo=t>=17.25&&t<21.85;
+  const ch=$('chrome');ch.style.opacity=photo?0:1;
+  $('section').textContent=label;
+  $('tc').textContent=fmt(t)+' / '+fmt(DURATION);
+  $('prog').style.width=(t/DURATION*100)+'%';
+  flash(t);
+}
+window.seek=seek;window.DURATION=DURATION;
+
+/* ============ live soundtrack (Web Audio, synthesized — no files) ============ */
+const CH={Am9:[110,164.81,196,246.94,261.63],Fmaj9:[87.31,130.81,164.81,196,220],Cmaj9:[65.41,130.81,196,246.94,329.63],G69:[98,146.83,220,246.94,293.66]};
+const SND={ctx:null,muted:false,until:0,grp:null,events:[],
+  init(){
+    if(this.ctx)return; const c=this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    this.out=c.createGain();this.out.gain.value=.9;
+    const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;
+    this.out.connect(comp).connect(c.destination);
+    // reverb
+    const len=c.sampleRate*3,ir=c.createBuffer(2,len,c.sampleRate);
+    for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
+    this.rev=c.createConvolver();this.rev.buffer=ir;const rg=c.createGain();rg.gain.value=.55;this.rev.connect(rg).connect(this.out);
+    // dotted-eighth delay
+    this.dl=c.createDelay(1);this.dl.delayTime.value=.268*1.5;const fb=c.createGain();fb.gain.value=.3;const dg=c.createGain();dg.gain.value=.32;
+    this.dl.connect(fb).connect(this.dl);this.dl.connect(dg).connect(this.out);dg.connect(this.rev);
+    // noise
+    this.nz=c.createBuffer(1,c.sampleRate,c.sampleRate);const nd=this.nz.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+    this.events=this.build();
+  },
+  group(){const c=this.ctx,g={g:c.createGain(),rv:c.createGain(),dy:c.createGain()};
+    g.g.connect(this.out);g.rv.connect(this.rev);g.dy.connect(this.dl);return g;},
+  reset(t){ if(!this.ctx)return; const c=this.ctx,now=c.currentTime;
+    if(this.grp){const o=this.grp;[o.g,o.rv,o.dy].forEach(n=>{n.gain.cancelScheduledValues(now);n.gain.setValueAtTime(n.gain.value,now);n.gain.linearRampToValueAtTime(0,now+.12);});
+      setTimeout(()=>[o.g,o.rv,o.dy].forEach(n=>n.disconnect()),400);}
+    this.grp=this.group();this.until=t;
+    // resume pads already sounding
+    for(const e of this.events)if(e.pad&&e.t<t&&e.t+e.dur>t+.1)e.fn(now+.02,this.grp,e.t+e.dur-t,true);
+  },
+  stop(){if(this.grp){const o=this.grp,now=this.ctx.currentTime;[o.g,o.rv,o.dy].forEach(n=>{n.gain.cancelScheduledValues(now);n.gain.setValueAtTime(n.gain.value,now);n.gain.linearRampToValueAtTime(0,now+.15);});this.grp=null;}},
+  tick(t){ if(!this.ctx||this.muted||!this.grp)return; const LA=.35,now=this.ctx.currentTime;
+    for(const e of this.events){ if(e.t>=this.until&&e.t<t+LA){ const w=now+(e.t-t); if(w>=now-.02)e.fn(Math.max(now,w),this.grp,e.dur,false);} }
+    this.until=Math.max(this.until,t+LA);
+  },
+  // ---- voices ----
+  osc(type,f,w){const o=this.ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,w);return o;},
+  env(w,a,peak,hold,rel){const g=this.ctx.createGain();g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(peak,w+a);g.gain.setValueAtTime(peak,w+a+hold);g.gain.linearRampToValueAtTime(0,w+a+hold+rel);return g;},
+  pad(w,G,f,amp,dur,late,pan){const c=this.ctx,atk=late?.4:1.8,rel=2.4,hold=Math.max(0,dur-atk);
+    const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1500;
+    const g=this.env(w,atk,amp,hold,rel),p=c.createStereoPanner();p.pan.value=pan;
+    const o1=this.osc('sine',f,w),o2=this.osc('triangle',f*1.004,w),g2=c.createGain();g2.gain.value=.28;
+    o1.connect(lp);o2.connect(g2).connect(lp);lp.connect(g).connect(p);p.connect(G.g);const s=c.createGain();s.gain.value=.5;p.connect(s).connect(G.rv);
+    const end=w+atk+hold+rel+.05;o1.start(w);o2.start(w);o1.stop(end);o2.stop(end);},
+  pluck(w,G,f,amp,pan){const c=this.ctx,g=c.createGain();g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(amp,w+.006);g.gain.exponentialRampToValueAtTime(.0001,w+.7);
+    const p=c.createStereoPanner();p.pan.value=pan;const o1=this.osc('sine',f,w),o2=this.osc('sine',f*2,w),h=c.createGain();h.gain.value=.22;
+    o1.connect(g);o2.connect(h).connect(g);g.connect(p);p.connect(G.g);p.connect(G.dy);const s=c.createGain();s.gain.value=.4;p.connect(s).connect(G.rv);
+    o1.start(w);o2.start(w);o1.stop(w+.75);o2.stop(w+.75);},
+  noise(w,G,type,freq,amp,dec,rv=0){const c=this.ctx,s=c.createBufferSource();s.buffer=this.nz;const f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;
+    const g=c.createGain();g.gain.setValueAtTime(amp,w);g.gain.exponentialRampToValueAtTime(.0001,w+dec);s.connect(f).connect(g).connect(G.g);
+    if(rv){const r=c.createGain();r.gain.value=rv;g.connect(r).connect(G.rv);} s.start(w,Math.random()*.5);s.stop(w+dec+.02);},
+  knock(w,G){const c=this.ctx,o=this.osc('sine',170,w);o.frequency.exponentialRampToValueAtTime(80,w+.08);
+    const g=c.createGain();g.gain.setValueAtTime(.7,w);g.gain.exponentialRampToValueAtTime(.0001,w+.13);o.connect(g).connect(G.g);const r=c.createGain();r.gain.value=.25;g.connect(r).connect(G.rv);o.start(w);o.stop(w+.15);
+    const b=this.osc('sine',360,w),bg=c.createGain();bg.gain.setValueAtTime(.16,w);bg.gain.exponentialRampToValueAtTime(.0001,w+.06);b.connect(bg).connect(G.g);b.start(w);b.stop(w+.08);
+    this.noise(w,G,'lowpass',1100,.4,.035,.2);},
+  click(w,G,amp=.05){this.noise(w,G,'highpass',2800,amp,.007);},
+  refresh(w,G){[0,.08,.16,.27,.42].forEach((d,i)=>this.click(w+d,G,.05-i*.006));this.noise(w,G,'bandpass',1400,.018,.55,.4);},
+  bell(w,G,f,amp=.11){const c=this.ctx;[[1,1],[2.01,.35],[3.02,.12],[4.2,.05]].forEach(([m,a])=>{const o=this.osc('sine',f*m,w),g=c.createGain();
+    g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(amp*a,w+.005);g.gain.exponentialRampToValueAtTime(.0001,w+3.2/m);
+    o.connect(g).connect(G.g);const r=c.createGain();r.gain.value=.7;g.connect(r).connect(G.rv);o.start(w);o.stop(w+3.3);});},
+  build(){
+    const ev=[],add=(t,fn,o={})=>ev.push({t,fn,...o});
+    // pads
+    const prog=[[0,'Am9'],[10.86,'Fmaj9'],[21.85,'Cmaj9'],[30.85,'G69'],[40.41,'Am9'],[46.85,'Fmaj9'],[51.85,'G69'],[57.45,'Fmaj9'],[59.91,'Cmaj9'],[DURATION+.5]];
+    for(let i=0;i<prog.length-1;i++){const [a,nm]=prog[i],b=prog[i+1][0];
+      CH[nm].forEach((f,k)=>add(a,(w,G,dur,late)=>this.pad(w,G,f,k===0?.075:.042,dur,late,(k-2)*.28),{pad:1,dur:b-a+.6}));}
+    // plucks: 112 BPM eighths from the title to the outro
+    const step=60/112/2,pat=[1,3,4,2,3,1,4,3];let n=0;
+    for(let t=10.86;t<57.3;t+=step,n++){const nm=prog.filter(p=>p[1]&&p[0]<=t).pop()[1];const f=CH[nm][pat[n%8]]*2;
+      if(t>17.25&&t<21.85&&n%2)continue;            // breathe on the photo
+      const acc=n%8===0,side=n%2;
+      add(t,(w,G)=>this.pluck(w,G,f,acc?.07:.042,side?.35:-.35));}
+    // typing ticks
+    for(let i=0;i<27;i++)add(.8+i*(1.9/27),(w,G)=>this.click(w,G,.022+(i%3)*.006));
+    add(3.5,(w,G)=>this.pluck(w,G,880,.05,0));
+    // knocks
+    [8.85,9.1,9.35].forEach((t,i)=>add(t,(w,G)=>this.knock(w,G)));
+    // e-ink refreshes + flashes
+    [10.55,40.1,59.6].forEach(t=>add(t,(w,G)=>{this.refresh(w,G);this.noise(w,G,'lowpass',500,.12,.5,.5);}));
+    [11.16,40.41+.7,40.41+1.3,40.41+1.9,51.85+.9,60.16].forEach(t=>add(t,(w,G)=>this.refresh(w,G)));
+    // bells
+    add(11.75,(w,G)=>this.bell(w,G,659.25));add(61.0,(w,G)=>this.bell(w,G,523.25,.13));add(61.02,(w,G)=>this.bell(w,G,783.99,.07));
+    // routing: card lands
+    EV.forEach(e=>add(30.85+e.a+1.35,(w,G)=>this.pluck(w,G,e.col===0?1318.5:987.77,.06,0)));
+    add(30.85+7.3,(w,G)=>this.knock(w,G));
+    return ev.sort((a,b)=>a.t-b.t);
+  }
+};
+
+/* ============ player ============ */
+const PARAMS=new URLSearchParams(location.search);
+const RENDER=PARAMS.has('render');
+const EMBED=PARAMS.get('embed')==='1';
+const AUTOPLAY=PARAMS.get('autoplay')==='1';
+const INIT_CHAPTER=Number(PARAMS.get('chapter')||0);
+if(RENDER) seek(0); else initPlayer();
+function initPlayer(){
+  document.body.classList.add('player');
+  const st=$('stage');
+  const fit=()=>{const s=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`scale(${s})`;
+    st.style.left=((innerWidth-1920*s)/2)+'px';st.style.top=((innerHeight-1080*s)/2)+'px';};
+  addEventListener('resize',fit);fit();
+  const backHtml=EMBED?'':`<a id="back-site" href="./">← 返回项目介绍页</a>`;
+  const endExtra=EMBED
+    ?`<button id="go-wb" class="alt" type="button">体验路由沙盒 ↓</button>`
+    :`<a href="./index.html" style="font-family:var(--cn);font-weight:600">← 返回项目介绍页</a>`;
+  const ui=document.createElement('div');ui.id='ui';ui.innerHTML=`
+    ${backHtml}
+    <div id="gate"><div class="gcard">
+      <div class="gk">A 64-SECOND FILM · 64 秒介绍片</div>
+      <div class="gw">Attention Router</div>
+      <div class="gc">注意力路由器 —— 让 AI 来敲敲门</div>
+      <button id="gplay"><i class="tri"></i><span>PLAY</span><em>建议打开声音</em></button>
+      <div class="gkeys"><b>SPACE</b> 播放/暂停 <b>← →</b> 前后 5 秒 <b>1–9</b> 章节 <b>M</b> 静音 <b>F</b> 全屏${EMBED?' <b>ESC</b> 关闭弹窗':''}</div>
+    </div></div>
+    <div id="end"><button id="replay">↺&nbsp; REPLAY · 再看一遍</button>${endExtra}<a href="https://github.com/Tkkdy/attention-router" target="_blank" rel="noopener noreferrer">github.com/Tkkdy/attention-router ↗</a></div>
+    <div id="bar">
+      <button id="pp" title="Space"><i class="tri"></i></button>
+      <div id="chap"></div>
+      <div id="track"><div id="rail"></div><div id="fill"></div><div id="ticks"></div><div id="head"></div><div id="tip"></div></div>
+      <span id="time">00:00 / 01:04</span>
+      <button id="mute" title="M">SOUND</button>
+      <button id="fs" title="F">⛶</button>
+    </div>`;
+  document.body.appendChild(ui);
+  st.appendChild($('end'));   // end-card buttons live in frame coordinates
+  const chapters=S.filter((s,i)=>s.label&&(i===0||s.label!==S[i-1].label)).map(s=>({t:s.a,label:s.label}));
+  chapters.forEach(c=>{const k=document.createElement('i');k.style.left=(c.t/DURATION*100)+'%';$('ticks').appendChild(k);});
+  let t=0,playing=false,last=performance.now(),idle=0,started=false,drag=false,lastStateKey='';
+  if(INIT_CHAPTER>=1&&INIT_CHAPTER<=chapters.length){t=chapters[INIT_CHAPTER-1].t+.001;}
+  const notifyParent=(chapIdx)=>{
+    if(!EMBED||window.parent===window)return;
+    const key=`${chapIdx}|${playing?1:0}|${SND.muted?1:0}|${started?1:0}|${t>=DURATION?1:0}`;
+    if(key===lastStateKey)return;
+    lastStateKey=key;
+    try{window.parent.postMessage({type:'ar-video-state',chapterIndex:chapIdx,playing,muted:SND.muted,started,ended:t>=DURATION},window.location.origin);}catch(_){}
+  };
+  const unlockAudioIfNeeded=()=>{
+    if(SND.ctx&&SND.ctx.state==='suspended'){
+      SND.ctx.resume().then(()=>{if(playing&&!SND.muted)SND.reset(t);}).catch(()=>{});
+    }
+  };
+  const setPlaying=p=>{playing=p;ui.classList.toggle('playing',p);
+    if(p){SND.init();SND.ctx.resume().catch(()=>{});if(!SND.muted)SND.reset(t);} else if(SND.ctx)SND.stop();};
+  const jump=nt=>{t=clamp(nt,0,DURATION);$('end').classList.toggle('on',false);if(playing&&!SND.muted)SND.reset(t);};
+  const start=()=>{started=true;$('gate').classList.add('off');if(t>=DURATION)t=0;setPlaying(true);};
+  $('gplay').onclick=e=>{e.stopPropagation();start();};
+  $('pp').onclick=e=>{e.stopPropagation();if(!started)return start();if(t>=DURATION){jump(0);} setPlaying(!playing);};
+  $('replay').onclick=e=>{e.stopPropagation();jump(0);setPlaying(true);};
+  const goWb=$('go-wb');
+  if(goWb){goWb.onclick=e=>{e.stopPropagation();if(playing)setPlaying(false);try{window.parent.postMessage({type:'ar-video-navigate',hash:'#workbench'},window.location.origin);}catch(_){}};}
+  $('mute').onclick=e=>{e.stopPropagation();toggleMute();};
+  $('fs').onclick=e=>{e.stopPropagation();toggleFS();};
+  function toggleMute(){SND.muted=!SND.muted;$('mute').classList.toggle('off',SND.muted);$('mute').textContent=SND.muted?'MUTED':'SOUND';
+    if(SND.ctx){if(SND.muted)SND.stop();else if(playing){SND.reset(t);}}}
+  function toggleFS(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
+  st.addEventListener('click',()=>{unlockAudioIfNeeded();if(!started)return start();if(t>=DURATION)return;setPlaying(!playing);});
+  addEventListener('pointerdown',unlockAudioIfNeeded,{passive:true});
+  const tr=$('track');
+  const posT=e=>{const r=tr.getBoundingClientRect();return clamp((e.clientX-r.left)/r.width)*DURATION;};
+  tr.addEventListener('pointerdown',e=>{e.stopPropagation();drag=true;tr.setPointerCapture(e.pointerId);if(!started){started=true;$('gate').classList.add('off');}jump(posT(e));});
+  tr.addEventListener('pointermove',e=>{const tt=posT(e),c=chapters.filter(c=>c.t<=tt).pop();const r=tr.getBoundingClientRect();
+    $('tip').textContent=`${fmt(tt)}  ${c?c.label:''}`;$('tip').style.left=(e.clientX-r.left)+'px';if(drag)jump(tt);});
+  tr.addEventListener('pointerup',()=>{drag=false;});
+  addEventListener('mousemove',()=>{idle=0;ui.classList.remove('idle');});
+  addEventListener('keydown',e=>{
+    unlockAudioIfNeeded();
+    if(EMBED&&e.key==='Escape'&&!document.fullscreenElement){
+      e.preventDefault();if(playing)setPlaying(false);
+      try{window.parent.postMessage({type:'ar-video-close'},window.location.origin);}catch(_){}
+      return;
+    }
+    if(e.code==='Space'){e.preventDefault();if(!started)return start();if(t>=DURATION)jump(0);setPlaying(!playing);}
+    else if(e.key==='ArrowRight')jump(t+5); else if(e.key==='ArrowLeft')jump(t-5);
+    else if(e.key==='m'||e.key==='M')toggleMute(); else if(e.key==='f'||e.key==='F')toggleFS();
+    else if(/^[1-9]$/.test(e.key)){const c=chapters[+e.key-1];if(c){if(!started){started=true;$('gate').classList.add('off');}jump(c.t+.001);if(!playing)setPlaying(true);}}
+    idle=0;ui.classList.remove('idle');});
+  addEventListener('message',e=>{
+    if(!EMBED || e.source!==window.parent || e.origin!==window.location.origin)return;
+    const msg=e.data;if(!msg||msg.type!=='ar-video-cmd')return;
+    idle=0;ui.classList.remove('idle');
+    if(msg.cmd==='chapter'){
+      const c=chapters[msg.index];
+      if(c){if(!started){started=true;$('gate').classList.add('off');}jump(c.t+.001);if(!playing)setPlaying(true);}
+    }else if(msg.cmd==='pause'){if(playing)setPlaying(false);}
+    else if(msg.cmd==='play'){if(!started)start();else setPlaying(true);}
+    else if(msg.cmd==='replay'){if(!started){started=true;$('gate').classList.add('off');}jump(0);setPlaying(true);}
+  });
+  if(AUTOPLAY){
+    try{
+      SND.init();
+      Promise.resolve(SND.ctx.resume()).then(()=>{
+        setTimeout(()=>{if(SND.ctx&&SND.ctx.state==='running'&&!started)start();},60);
+      }).catch(()=>{});
+    }catch(_){}
+  }
+  function frame(now){
+    const dt=Math.min(.1,(now-last)/1000);last=now;
+    if(playing&&!drag){t+=dt;if(t>=DURATION){t=DURATION;setPlaying(false);$('end').classList.add('on');}}
+    idle+=dt;if(playing&&idle>2.2)ui.classList.add('idle');
+    seek(Math.min(t,DURATION-.001));SND.tick(t);
+    const p=t/DURATION*100;$('fill').style.width=p+'%';$('head').style.left=p+'%';
+    $('time').textContent=`${fmt(t)} / ${fmt(DURATION)}`;
+    let chapIdx=-1;for(let i=0;i<chapters.length;i++){if(chapters[i].t<=t+.001)chapIdx=i;}
+    $('chap').textContent=chapIdx>=0?chapters[chapIdx].label:'';
+    notifyParent(chapIdx);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@
 
   // ---------- 1. State ----------
   const state = {
-    theme: "dark",
+    theme: "light",
     flashEnabled: true,
     activeScene: "workspace",
     contextOverride: "AUTO",
@@ -57,6 +57,12 @@
   const wbCtxPill = projectRoot.querySelector("#wb-ctx-pill");
   const wbScenePill = projectRoot.querySelector("#wb-scene-pill");
   const routerTraceEl = projectRoot.querySelector("#router-trace");
+
+  const videoModal = projectRoot.querySelector("#video-modal");
+  const videoIframe = projectRoot.querySelector("#video-iframe");
+  const videoModalClose = projectRoot.querySelector("#video-modal-close");
+  const videoStandaloneLink = projectRoot.querySelector("#video-standalone-link");
+  const vmChapBtns = Array.from(projectRoot.querySelectorAll("[data-vm-chapter]"));
 
   // ---------- 3. Theme Toggle ----------
   function applyTheme(nextTheme) {
@@ -285,17 +291,22 @@
 
   // Keyboard shortcuts 1-4 for quick scene inspection
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && lightbox.classList.contains("open")) {
-      closeLightbox();
-      return;
-    }
     if (!(e.target instanceof HTMLElement) ||
         (e.target !== document.body && !projectRoot.contains(e.target)) ||
         e.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (videoModal && videoModal.classList.contains("open")) {
+      if (e.key === "Escape") {
+        closeVideoModal();
+      } else if (/^[1-9]$/.test(e.key)) {
+        sendVideoCommand({ cmd: "chapter", index: Number(e.key) - 1 });
+      }
+      return;
+    }
     if (e.key === "1") renderEpaper("home", true);
     if (e.key === "2") renderEpaper("workspace", true);
     if (e.key === "3") renderEpaper("interrupt", true);
     if (e.key === "4") renderEpaper("tibo", true);
+    if (e.key === "Escape") closeLightbox();
   });
 
   // ---------- 5. Deterministic Attention Router Engine ----------
@@ -705,10 +716,101 @@ Copy-Item config.example.json config.local.json
     if (e.target === lightbox) closeLightbox();
   });
 
-  // ---------- 11. Initial Boot ----------
+  // ---------- 11. Pure-Code 64s Film Theater Modal ----------
+  function setActiveModalChapter(idx) {
+    vmChapBtns.forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.getAttribute("data-vm-chapter")) === idx);
+    });
+  }
+
+  function sendVideoCommand(payload) {
+    if (!videoIframe || !videoIframe.contentWindow) return;
+    try {
+      videoIframe.contentWindow.postMessage({ type: "ar-video-cmd", ...payload }, window.location.origin);
+      videoIframe.focus();
+    } catch (_) {}
+  }
+
+  let videoTrigger;
+  let savedBodyOverflow;
+
+  function openVideoModal(chapterOneBased, trigger) {
+    closeLightbox();
+    const chapNum = Number(chapterOneBased || 0);
+    const chapParam = chapNum >= 1 && chapNum <= 9 ? `&chapter=${chapNum}` : "";
+    setActiveModalChapter(chapNum >= 1 && chapNum <= 9 ? chapNum - 1 : 0);
+    videoIframe.src = `./video.html?embed=1&autoplay=1${chapParam}`;
+    videoTrigger = trigger;
+    savedBodyOverflow = document.body.style.overflow;
+    videoModal.classList.add("open");
+    document.body.style.overflow = "hidden";
+    setTimeout(() => {
+      try {
+        if (videoModal.classList.contains("open")) videoIframe.focus();
+      } catch (_) {}
+    }, 80);
+  }
+
+  function closeVideoModal() {
+    if (!videoModal.classList.contains("open")) return;
+    videoModal.classList.remove("open");
+    document.body.style.overflow = savedBodyOverflow;
+    // Unload iframe cleanly so Web Audio synthesizer and rAF loop stop immediately
+    videoIframe.src = "about:blank";
+    videoTrigger?.focus({ preventScroll: true });
+  }
+
+  projectRoot.querySelectorAll("[data-open-video]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openVideoModal(btn.getAttribute("data-chapter"), btn);
+    });
+  });
+
+  vmChapBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-vm-chapter"));
+      setActiveModalChapter(idx);
+      sendVideoCommand({ cmd: "chapter", index: idx });
+    });
+  });
+
+  videoModalClose.addEventListener("click", closeVideoModal);
+  videoModal.addEventListener("click", (e) => {
+    if (e.target === videoModal) closeVideoModal();
+  });
+
+  if (videoStandaloneLink) {
+    videoStandaloneLink.addEventListener("click", () => {
+      sendVideoCommand({ cmd: "pause" });
+    });
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.origin !== window.location.origin || e.source !== videoIframe.contentWindow) return;
+    const msg = e.data;
+    if (!msg || typeof msg !== "object") return;
+    if (msg.type === "ar-video-close") {
+      closeVideoModal();
+    } else if (msg.type === "ar-video-navigate") {
+      closeVideoModal();
+      if (msg.hash === "#workbench") {
+        projectRoot.querySelector("#workbench")?.scrollIntoView({ behavior: "smooth" });
+      }
+    } else if (msg.type === "ar-video-state") {
+      if (typeof msg.chapterIndex === "number" && msg.chapterIndex >= 0) {
+        setActiveModalChapter(msg.chapterIndex);
+      }
+    }
+  });
+
+  // ---------- 12. Initial Boot ----------
   renderArchInspector("agent");
   renderTerminal("step1");
   // Render initial state onto Workbench (keep Hero E-Paper on Workspace at boot so user sees the signature view first!)
   evaluateRouter(false);
   renderEpaper("workspace", false);
+
+  if (window.location.hash === "#watch") {
+    openVideoModal(0);
+  }
 })();
