@@ -1,28 +1,8 @@
-<!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Attention Router · 注意力路由器 — Agent 的物理世界 Attention I/O</title>
-  <meta data-pagefind-meta="title: Attention Router" />
-  <meta
-    name="description"
-    content="开源、本地优先的个人 AI 注意力路由器：通过确定性路由规则与 ESP32 三色电子纸，把任务、工作上下文与授权提醒带到现实桌面。"
-  />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  />
-  <link rel="stylesheet" href="./styles.css" />
-</head>
-<body>
   <div class="bg-architecture" aria-hidden="true"></div>
   <div class="ambient-wash" aria-hidden="true"></div>
 
   <!-- Top Sticky Navigation -->
-  <header class="site-header">
+  <header class="router-nav">
     <div class="container header-inner">
       <a href="#" class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
@@ -30,15 +10,16 @@
         <span class="brand-tag">v0.1.0</span>
       </a>
 
-      <nav class="nav-links" aria-label="主导航">
-        <a href="#workbench" class="nav-link">路由沙盒</a>
-        <a href="#architecture" class="nav-link">架构与边界</a>
-        <a href="#gallery" class="nav-link">真机与控制台</a>
-        <a href="#capabilities" class="nav-link">能力矩阵</a>
-        <a href="#quickstart" class="nav-link">五分钟体验</a>
+      <nav class="router-nav-links" aria-label="Attention Router 页内导航">
+        <a href="#workbench" class="router-nav-link">路由沙盒</a>
+        <a href="#architecture" class="router-nav-link">架构与边界</a>
+        <a href="#gallery" class="router-nav-link">真机与控制台</a>
+        <a href="#capabilities" class="router-nav-link">能力矩阵</a>
+        <a href="#quickstart" class="router-nav-link">五分钟体验</a>
       </nav>
 
       <div class="header-actions">
+        <a class="router-home-link" href="../../">返回网站首页</a>
         <button id="theme-toggle" class="icon-pill" type="button" title="切换深色控制台 / 纸感浅色主题">
           <span id="theme-icon">☀</span>
           <span id="theme-label">纸感浅色</span>
@@ -58,8 +39,7 @@
     </div>
   </header>
 
-  <main data-pagefind-body>
-    <meta data-pagefind-meta="type: 项目" />
+  <div>
     <!-- Hero Section -->
     <section class="hero">
       <div class="container hero-grid">
@@ -172,7 +152,7 @@
     <!-- Section 1: Interactive Deterministic Router Workbench -->
     <section id="workbench" class="section">
       <div class="container">
-        <div class="section-header">
+        <div class="router-section-heading">
           <div class="eyebrow">
             <span class="eyebrow-dot"></span>
             <span>Interactive Routing Sandbox</span>
@@ -352,7 +332,7 @@
     <!-- Section 2: Architecture & Trust Boundaries -->
     <section id="architecture" class="section">
       <div class="container">
-        <div class="section-header">
+        <div class="router-section-heading">
           <div class="eyebrow">
             <span class="eyebrow-dot"></span>
             <span>Architecture &amp; Trust Model</span>
@@ -411,7 +391,7 @@
     <!-- Section 3: Real Hardware & Daily Driver Bento Gallery -->
     <section id="gallery" class="section">
       <div class="container">
-        <div class="section-header">
+        <div class="router-section-heading">
           <div class="eyebrow">
             <span class="eyebrow-dot"></span>
             <span>Hardware &amp; Console In The Wild</span>
@@ -539,7 +519,7 @@
     <!-- Section 4: Engineering Honesty & Capability Matrix -->
     <section id="capabilities" class="section">
       <div class="container">
-        <div class="section-header">
+        <div class="router-section-heading">
           <div class="eyebrow">
             <span class="eyebrow-dot"></span>
             <span>Capability Matrix &amp; Honest Scope</span>
@@ -684,7 +664,7 @@
     <!-- Section 5: 5-Minute Hardware-Free Quickstart & Hardware Spec -->
     <section id="quickstart" class="section" style="border-bottom:none;">
       <div class="container">
-        <div class="section-header">
+        <div class="router-section-heading">
           <div class="eyebrow">
             <span class="eyebrow-dot"></span>
             <span>5-Minute Quickstart &amp; Hardware Spec</span>
@@ -761,7 +741,7 @@
         </div>
       </div>
     </section>
-  </main>
+  </div>
 
   <!-- Footer -->
   <footer class="site-footer">
@@ -788,7 +768,3 @@
       <p class="lightbox-caption" id="lightbox-caption"></p>
     </div>
   </div>
-
-  <script src="./app.js"></script>
-</body>
-</html>
