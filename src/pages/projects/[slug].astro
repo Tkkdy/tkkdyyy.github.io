@@ -20,25 +20,31 @@ export async function getStaticPaths() {
 const { project } = Astro.props;
 const { data } = project;
 const isMorningRadar = data.slug === 'morning-radar';
-const showAttentionRouter = data.slug === 'attention-router';
-const canonical = new URL(Astro.url.pathname, Astro.site).href;
-const routerPage = showAttentionRouter ? attentionRouterHtml.replace(
-  '</title>',
-  '</title>' + '<link rel="canonical" href="' + canonical + '">' +
-    '<meta property="og:url" content="' + canonical + '">' +
-    (import.meta.env.VPS_PREVIEW === true ? '<meta name="robots" content="noindex,nofollow">' : ''),
-) : '';
+const isAttentionRouter = data.slug === 'attention-router';
 ---
 
-{showAttentionRouter ? (
-  <Fragment set:html={routerPage} />
-) : (
-  <ProjectLayout
-    title={`${data.name} — tkkdy`}
-    description={data.description}
-    bodyClass={isMorningRadar ? 'morning-radar-detail-page' : undefined}
-    showFooter={!isMorningRadar}
-  >
-    {isMorningRadar ? <MorningRadarDetail project={project} /> : <GenericProjectDetail project={project} />}
-  </ProjectLayout>
-)}
+<ProjectLayout
+  title={isAttentionRouter ? "Attention Router · 注意力路由器 — Agent 的物理世界 Attention I/O" : data.name + " — tkkdy"}
+  description={isAttentionRouter ? "开源、本地优先的个人 AI 注意力路由器：通过确定性路由规则与 ESP32 三色电子纸，把任务、工作上下文与授权提醒带到现实桌面。" : data.description}
+  bodyClass={isMorningRadar ? 'morning-radar-detail-page' : isAttentionRouter ? 'attention-router-page' : undefined}
+  showFooter={!isMorningRadar && !isAttentionRouter}
+>
+  <Fragment slot="head">
+    {isAttentionRouter && (
+      <>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" />
+        <link rel="stylesheet" href="./styles.css" />
+      </>
+    )}
+  </Fragment>
+  {isAttentionRouter ? (
+    <div class="attention-router" data-attention-router data-theme="dark">
+      <Fragment set:html={attentionRouterHtml} />
+      <script is:inline src="./app.js" defer></script>
+    </div>
+  ) : isMorningRadar ? (
+    <MorningRadarDetail project={project} />
+  ) : (
+    <GenericProjectDetail project={project} />
+  )}
+</ProjectLayout>

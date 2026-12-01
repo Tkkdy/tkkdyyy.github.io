@@ -40,27 +40,28 @@
   };
 
   // ---------- 2. DOM References ----------
-  const htmlEl = document.documentElement;
-  const themeToggleBtn = document.getElementById("theme-toggle");
-  const themeIconEl = document.getElementById("theme-icon");
-  const themeLabelEl = document.getElementById("theme-label");
+  const projectRoot = document.querySelector("[data-attention-router]");
+  if (!projectRoot) return;
+  const themeToggleBtn = projectRoot.querySelector("#theme-toggle");
+  const themeIconEl = projectRoot.querySelector("#theme-icon");
+  const themeLabelEl = projectRoot.querySelector("#theme-label");
 
-  const epaperScreen = document.getElementById("epaper-screen");
-  const epaperContent = document.getElementById("epaper-content");
-  const epaperCaption = document.getElementById("epaper-caption");
-  const flashToggleBtn = document.getElementById("flash-toggle");
-  const sceneTabs = Array.from(document.querySelectorAll(".scene-tab"));
+  const epaperScreen = projectRoot.querySelector("#epaper-screen");
+  const epaperContent = projectRoot.querySelector("#epaper-content");
+  const epaperCaption = projectRoot.querySelector("#epaper-caption");
+  const flashToggleBtn = projectRoot.querySelector("#flash-toggle");
+  const sceneTabs = Array.from(projectRoot.querySelectorAll(".scene-tab"));
 
-  const ctxButtons = Array.from(document.querySelectorAll(".ctx-btn"));
-  const presetButtons = Array.from(document.querySelectorAll(".preset-btn"));
-  const wbCtxPill = document.getElementById("wb-ctx-pill");
-  const wbScenePill = document.getElementById("wb-scene-pill");
-  const routerTraceEl = document.getElementById("router-trace");
+  const ctxButtons = Array.from(projectRoot.querySelectorAll(".ctx-btn"));
+  const presetButtons = Array.from(projectRoot.querySelectorAll(".preset-btn"));
+  const wbCtxPill = projectRoot.querySelector("#wb-ctx-pill");
+  const wbScenePill = projectRoot.querySelector("#wb-scene-pill");
+  const routerTraceEl = projectRoot.querySelector("#router-trace");
 
   // ---------- 3. Theme Toggle ----------
   function applyTheme(nextTheme) {
     state.theme = nextTheme;
-    htmlEl.setAttribute("data-theme", nextTheme);
+    projectRoot.dataset.theme = nextTheme;
     if (nextTheme === "dark") {
       themeIconEl.textContent = "☀";
       themeLabelEl.textContent = "纸感浅色";
@@ -259,7 +260,7 @@
     epaperContent.innerHTML = html;
     epaperCaption.textContent = caption;
 
-    const inlineAckBtn = document.getElementById("ep-inline-ack");
+    const inlineAckBtn = projectRoot.querySelector("#ep-inline-ack");
     if (inlineAckBtn) {
       inlineAckBtn.addEventListener("click", () => {
         if (nowEvt) {
@@ -284,12 +285,17 @@
 
   // Keyboard shortcuts 1-4 for quick scene inspection
   document.addEventListener("keydown", (e) => {
-    if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "Escape" && lightbox.classList.contains("open")) {
+      closeLightbox();
+      return;
+    }
+    if (!(e.target instanceof HTMLElement) ||
+        (e.target !== document.body && !projectRoot.contains(e.target)) ||
+        e.target.closest("input, textarea, select, [contenteditable]")) return;
     if (e.key === "1") renderEpaper("home", true);
     if (e.key === "2") renderEpaper("workspace", true);
     if (e.key === "3") renderEpaper("interrupt", true);
     if (e.key === "4") renderEpaper("tibo", true);
-    if (e.key === "Escape") closeLightbox();
   });
 
   // ---------- 5. Deterministic Attention Router Engine ----------
@@ -364,9 +370,9 @@
   function renderBuckets() {
     const buckets = ["NOW", "QUEUE", "DIGEST", "DROP"];
     buckets.forEach((b) => {
-      const listEl = document.getElementById(`items-${b}`);
-      const countEl = document.getElementById(`count-${b}`);
-      const cardWrap = document.getElementById(`bucket-${b}`);
+      const listEl = projectRoot.querySelector(`#items-${b}`);
+      const countEl = projectRoot.querySelector(`#count-${b}`);
+      const cardWrap = projectRoot.querySelector(`#bucket-${b}`);
       const matched = state.events.filter((e) => e.route === b);
 
       countEl.textContent = `${matched.length} 个`;
@@ -397,7 +403,7 @@
         .join("");
     });
 
-    document.querySelectorAll("[data-ack-id]").forEach((btn) => {
+    projectRoot.querySelectorAll("[data-ack-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
         ackEvent(btn.getAttribute("data-ack-id"));
       });
@@ -529,8 +535,8 @@
     }
   };
 
-  const archNodes = Array.from(document.querySelectorAll(".arch-node"));
-  const archInspector = document.getElementById("arch-inspector");
+  const archNodes = Array.from(projectRoot.querySelectorAll(".arch-node"));
+  const archInspector = projectRoot.querySelector("#arch-inspector");
 
   function renderArchInspector(key) {
     const item = archDetails[key] || archDetails.agent;
@@ -559,8 +565,8 @@
   });
 
   // ---------- 7. Capability Matrix Filter ----------
-  const filterBtns = Array.from(document.querySelectorAll(".filter-btn"));
-  const matrixCards = Array.from(document.querySelectorAll(".matrix-card"));
+  const filterBtns = Array.from(projectRoot.querySelectorAll(".filter-btn"));
+  const matrixCards = Array.from(projectRoot.querySelectorAll(".matrix-card"));
 
   filterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -613,9 +619,9 @@ Copy-Item config.example.json config.local.json
   };
 
   let currentTermTab = "step1";
-  const termTabs = Array.from(document.querySelectorAll(".term-tab"));
-  const termBody = document.getElementById("terminal-body");
-  const termCopyBtn = document.getElementById("term-copy-btn");
+  const termTabs = Array.from(projectRoot.querySelectorAll(".term-tab"));
+  const termBody = projectRoot.querySelector("#terminal-body");
+  const termCopyBtn = projectRoot.querySelector("#term-copy-btn");
 
   function renderTerminal(key) {
     currentTermTab = key;
@@ -650,14 +656,14 @@ Copy-Item config.example.json config.local.json
     copyTextWithFeedback(terminalSnippets[currentTermTab].raw, termCopyBtn, "复制代码");
   });
 
-  document.querySelectorAll("[data-copy]").forEach((btn) => {
+  projectRoot.querySelectorAll("[data-copy]").forEach((btn) => {
     btn.addEventListener("click", () => {
       copyTextWithFeedback(btn.getAttribute("data-copy"), btn, "复制");
     });
   });
 
   // ---------- 9. Cursor-Tracked Specular Spotlight on Bento Cards ----------
-  document.querySelectorAll(".bento-card").forEach((card) => {
+  projectRoot.querySelectorAll(".bento-card").forEach((card) => {
     card.addEventListener("mousemove", (e) => {
       const rect = card.getBoundingClientRect();
       card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
@@ -666,10 +672,10 @@ Copy-Item config.example.json config.local.json
   });
 
   // ---------- 10. Photo Lightbox ----------
-  const lightbox = document.getElementById("lightbox");
-  const lightboxImg = document.getElementById("lightbox-img");
-  const lightboxCaption = document.getElementById("lightbox-caption");
-  const lightboxClose = document.getElementById("lightbox-close");
+  const lightbox = projectRoot.querySelector("#lightbox");
+  const lightboxImg = projectRoot.querySelector("#lightbox-img");
+  const lightboxCaption = projectRoot.querySelector("#lightbox-caption");
+  const lightboxClose = projectRoot.querySelector("#lightbox-close");
 
   function openLightbox(src, caption, rotated) {
     lightboxImg.src = src;
@@ -684,7 +690,7 @@ Copy-Item config.example.json config.local.json
     lightboxImg.src = "";
   }
 
-  document.querySelectorAll("[data-lightbox]").forEach((el) => {
+  projectRoot.querySelectorAll("[data-lightbox]").forEach((el) => {
     el.addEventListener("click", () => {
       openLightbox(
         el.getAttribute("data-lightbox"),
