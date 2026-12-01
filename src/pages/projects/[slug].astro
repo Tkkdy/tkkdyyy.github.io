@@ -25,6 +25,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const routerPage = showAttentionRouter ? attentionRouterHtml.replace(
   '</title>',
   '</title>' + '<link rel="canonical" href="' + canonical + '">' +
+    '<meta property="og:url" content="' + canonical + '">' +
     (import.meta.env.VPS_PREVIEW === true ? '<meta name="robots" content="noindex,nofollow">' : ''),
 ) : '';
 ---
